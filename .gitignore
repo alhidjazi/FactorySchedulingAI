@@ -10,6 +10,7 @@ __pycache__/
 .venv/
 venv/
 env/
+.venv-cuda-test/
 
 # IDE
 .vscode/
@@ -56,3 +57,4 @@ unity-client/Logs/
 unity-client/UserSettings/
 unity-client/MemoryCaptures/
 unity-client/.vs/
+.venv-cuda-test/

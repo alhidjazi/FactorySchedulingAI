@@ -10,11 +10,11 @@
 
 This research project investigates reinforcement learning-based decision-making for dynamic job-shop production scheduling.
 
-The proposed approach aims to use Proximal Policy Optimization (PPO) to make production scheduling decisions under dynamic manufacturing conditions.
+The proposed approach uses Proximal Policy Optimization (PPO) to make production scheduling decisions under dynamic manufacturing conditions.
 
 The research evaluates reinforcement learning-based scheduling against classical dispatching rules, including FIFO, SPT, and EDD, under different production scenarios.
 
-A discrete-event factory simulation model is being developed using SimPy to provide a controlled and reproducible environment for scheduling experiments.
+A discrete-event factory simulation model has been developed using SimPy to provide a controlled, reproducible environment for scheduling experiments.
 
 The research focuses on the following manufacturing challenges:
 
@@ -24,6 +24,10 @@ The research focuses on the following manufacturing challenges:
 - Sequence-dependent setup times.
 - Different production workload levels.
 - Different due-date tightness configurations.
+- Invalid scheduling actions and machine availability constraints.
+- Robustness and generalization across different random seeds.
+
+The project follows an experimental research methodology in which classical scheduling algorithms establish baseline performance before evaluating the reinforcement learning approach.
 
 ## 2. Research Objectives
 
@@ -32,10 +36,13 @@ The main objectives of this research are:
 - Develop a discrete-event factory simulation environment.
 - Implement classical dispatching rules as baseline scheduling methods.
 - Design a Gymnasium-compatible reinforcement learning environment.
-- Train a PPO-based scheduling agent.
+- Implement action masking to prevent invalid scheduling decisions.
+- Design and validate a reward function for scheduling optimization.
+- Develop a PPO-based scheduling agent using MaskablePPO.
 - Evaluate scheduling performance under different manufacturing conditions.
 - Compare reinforcement learning against classical scheduling approaches using quantitative performance metrics.
 - Investigate the robustness and statistical significance of scheduling performance differences.
+- Evaluate the generalization capability of the trained policy across unseen production scenarios.
 
 ## 3. Technology Stack
 
@@ -47,6 +54,7 @@ The main objectives of this research are:
 | Stable-Baselines3 | PPO implementation |
 | SB3-Contrib | MaskablePPO and action masking |
 | PyTorch | Deep learning framework |
+| CUDA | GPU acceleration |
 | NumPy | Numerical computations |
 | Pandas | Experimental data analysis |
 | Matplotlib | Result visualization |
@@ -55,29 +63,77 @@ The main objectives of this research are:
 | Pytest | Automated testing |
 | Ruff | Code quality and linting |
 
+### Current Development Environment
+
+The GPU validation environment has been tested with:
+
+| Component | Configuration |
+|---|---|
+| Operating System | Ubuntu 26.04.1 |
+| Python | 3.11 |
+| GPU | NVIDIA GeForce GTX 1050 Ti |
+| GPU Compute Capability | 6.1 |
+| PyTorch | 2.14.1+cu126 |
+| CUDA Runtime | 12.6 |
+| Gymnasium | 1.4.0 |
+| Stable-Baselines3 | 2.9.2 |
+| SB3-Contrib | 2.9.2 |
+
+**Hardware consideration:** The GTX 1050 Ti has Compute Capability 6.1. GPU compatibility depends on the installed PyTorch build and its supported CUDA architectures. CUDA functionality has been verified using a compatible test environment.
+
 ## 4. Project Architecture
 
 ```text
 FactorySchedulingAI/
-├── agents/          # Reinforcement learning agents and training
-├── baselines/       # Classical scheduling algorithms
-├── configs/         # Experimental configuration files
-├── datasets/        # Experimental datasets
-├── experiments/     # Benchmarking and experimental analysis
+├── agents/
+│   ├── __init__.py
+│   └── train_maskable_ppo.py
+│
+├── baselines/
+│   ├── fifo.py
+│   ├── spt.py
+│   ├── edd.py
+│   └── runner.py
+│
+├── configs/
+│
+├── datasets/
+│
+├── experiments/
 │   ├── analyze_results.py
 │   ├── statistical_tests.py
 │   └── plot_results.py
-├── factory_sim/     # Factory simulation and domain models
-├── logs/            # Training and simulation logs
-├── models/          # Trained reinforcement learning models
+│
+├── factory_sim/
+│   ├── models/
+│   ├── simulation.py
+│   └── metrics.py
+│
+├── logs/
+│
+├── models/
+│
 ├── results/
-│   └── figures/     # Experimental visualization outputs
-├── rl_env/          # Gymnasium reinforcement learning environment
-├── tests/           # Automated test suite
+│   └── figures/
+│
+├── rl_env/
+│   ├── __init__.py
+│   └── factory_env.py
+│
+├── tests/
+│   ├── test_baselines.py
+│   ├── test_simulation.py
+│   ├── test_metrics.py
+│   ├── test_benchmarks.py
+│   ├── test_statistical_tests.py
+│   └── test_rl_env.py
+│
 ├── run_benchmarks.py
 ├── requirements.txt
 └── README.md
 ```
+
+*Note: The architecture illustrates the main project modules. Additional files and subdirectories may exist as development progresses.*
 
 ## 5. Implemented Components
 
@@ -172,7 +228,7 @@ The metrics module uses simulation event logs and machine performance counters.
 
 ### Phase 6: Benchmark Infrastructure and Baseline Evaluation
 
-**Status: Implemented — Multi-Seed Experiments Completed**
+**Status: Completed — Multi-Seed Experiments Executed**
 
 Developed a reusable benchmark infrastructure for comparing classical scheduling algorithms under identical factory scenarios.
 
@@ -211,14 +267,14 @@ Each scheduler/scenario combination was evaluated using 30 random seeds.
 
 The benchmark infrastructure produces the following experimental outputs:
 
-- `results/`: Raw and aggregated experimental results.
-- `results/statistical_summary.csv`: Statistical summaries of benchmark performance.
-- `results/statistical_tests.csv`: Statistical comparison results.
-- `results/figures/`: Performance visualization outputs.
+- Raw benchmark results.
+- Statistical summaries.
+- Statistical comparison results.
+- Performance visualization figures.
 
 ### Phase 7: Statistical Analysis and Visualization
 
-**Status: Implemented — Final Statistical Interpretation in Progress**
+**Status: Implemented — Statistical Interpretation in Progress**
 
 Implemented an experimental analysis workflow to evaluate the performance of classical scheduling algorithms.
 
@@ -229,6 +285,7 @@ The analysis covers:
 - Total tardiness comparison.
 - Mean performance evaluation.
 - Standard deviation analysis.
+- Confidence interval calculations.
 - Statistical comparison of scheduling algorithms.
 - Visualization of experimental results.
 
@@ -238,15 +295,9 @@ Three performance comparison figures have been generated:
 2. `mean_flow_time_comparison.png`
 3. `total_tardiness_comparison.png`
 
-The visualization script is located at:
+The visualization implementation calculates two-sided 95% Student's t confidence intervals using the experiment count and sample standard deviation.
 
-```text
-experiments/plot_results.py
-```
-
-The updated visualization implementation calculates two-sided 95% Student's t confidence intervals using the experiment count and sample standard deviation.
-
-The following statistical concepts are considered in the analysis:
+The statistical analysis considers:
 
 - Mean and standard deviation.
 - Standard error.
@@ -255,38 +306,214 @@ The following statistical concepts are considered in the analysis:
 - Effect size.
 - Paired statistical comparisons where experimental pairing is appropriate.
 
-The statistical analysis will be used to determine whether observed performance differences are statistically significant rather than relying solely on differences in average values.
+The purpose of this analysis is to establish whether observed performance differences are statistically significant rather than relying exclusively on differences in average values.
 
-**Note:** Statistical significance and final interpretation of the multi-seed results remain subject to verification.
+**Research note:** The implementation of the analysis infrastructure is complete, but the final statistical interpretation and verification of all experimental comparisons remain in progress.
+
+### Phase 8: Gymnasium Reinforcement Learning Environment
+
+**Status: Completed — Environment Implemented and Tested**
+
+Developed a Gymnasium-compatible reinforcement learning environment integrated with the existing SimPy factory simulation engine.
+
+Main implementation:
+
+```text
+rl_env/
+├── __init__.py
+└── factory_env.py
+```
+
+Implemented environment characteristics:
+
+| Component | Implementation |
+|---|---|
+| Environment | `FactorySchedulingEnv` |
+| Simulation Backend | SimPy |
+| RL Interface | Gymnasium |
+| Observation Space | Box |
+| Observation Dimension | 109 |
+| Action Space | Discrete(30) |
+| Action Masking | Native `action_masks()` |
+| Randomization | Seed-controlled resets |
+| Episode Management | Termination and truncation |
+
+**Observation Space**
+
+The environment provides a 109-dimensional observation vector representing the relevant factory scheduling state.
+
+**Action Space**
+
+A discrete action space containing 30 possible scheduling actions is implemented.
+
+Invalid scheduling actions are identified through dynamic action masking.
+
+**Action Masking**
+
+The environment implements the `action_masks()` interface required by SB3-Contrib MaskablePPO.
+
+The masking mechanism prevents the agent from selecting invalid scheduling assignments, including actions that violate machine availability or operation eligibility constraints.
+
+**Reward Function**
+
+The reward design incorporates elapsed simulation time and job tardiness to encourage efficient scheduling decisions.
+
+**Episode Management**
+
+Implemented:
+
+- Deterministic reset behavior with controlled seeds.
+- Reproducibility across repeated experiments.
+- Different initial states for different random seeds.
+- Action mask validation.
+- Invalid-action handling.
+- Episode completion.
+- Deadlock detection and truncation.
+- Simulation metric collection.
+
+**Environment Validation**
+
+The environment was validated using Gymnasium's `check_env`.
+
+A complete smoke test was also performed:
+
+| Metric | Result |
+|---|---:|
+| Observation Dimension | 109 |
+| Action Space | 30 |
+| Executed Steps | 32 |
+| Completed Jobs | 10/10 |
+| Episode Terminated | True |
+| Episode Truncated | False |
+| Makespan | 86.74 |
+| Mean Flow Time | 42.563 |
+| Total Tardiness | 196.67 |
+| Overall Machine Utilization | 89.155% |
+
+The environment successfully completed the tested production episode without deadlock.
+
+### Phase 9: MaskablePPO Agent and GPU Training
+
+**Status: Implementation Started — Initial Training Validation in Progress**
+
+The reinforcement learning training infrastructure has been introduced using Stable-Baselines3 and SB3-Contrib.
+
+The selected algorithm is:
+
+**MaskablePPO (Proximal Policy Optimization with Invalid Action Masking).**
+
+MaskablePPO was selected because the factory scheduling environment contains dynamically changing valid and invalid scheduling actions.
+
+Implemented and prepared functionality includes:
+
+- MaskablePPO integration.
+- Factory environment initialization.
+- Observation and action space integration.
+- Dynamic action masking.
+- Reproducible random seed configuration.
+- Device selection for CPU or CUDA.
+- Model training configuration.
+- Model persistence.
+
+The GPU development environment was independently validated using PyTorch.
+
+**GPU Validation**
+
+| Test | Result |
+|---|---|
+| NVIDIA GPU Detection | Successful |
+| CUDA Availability | True |
+| CUDA Tensor Allocation | Successful |
+| CUDA Matrix Multiplication | Successful |
+| GTX 1050 Ti | Successfully detected |
+| MaskablePPO CartPole Training | Successful |
+
+A 512-timestep MaskablePPO CartPole training test was successfully executed using the GTX 1050 Ti.
+
+The action-masking mechanism was also validated independently using the CartPole test environment.
+
+**Important distinction:** Successful CartPole GPU training verifies the compatibility of the selected reinforcement learning stack with the GPU. It does not establish that factory scheduling training has converged or that the factory agent outperforms the classical baselines.
+
+A short factory-environment training run has also been initiated for initial integration validation.
+
+The following training command is used for this test:
+
+```bash
+python -m agents.train_maskable_ppo \
+    --total-timesteps 2000 \
+    --seed 42 \
+    --device cuda
+```
+
+The factory-specific training results and learning performance still require verification.
+
+Remaining tasks:
+
+- Verify successful completion of factory-environment training.
+- Inspect training reward progression.
+- Monitor learning stability.
+- Integrate and verify TensorBoard monitoring.
+- Validate checkpoint and final model persistence.
+- Investigate training convergence.
+- Perform independent policy evaluation.
+- Evaluate the trained model using unseen random seeds.
+
+### Phase 10: Reinforcement Learning Experimental Evaluation
+
+**Status: Planned**
+
+After validating the PPO training process, the trained agent will be evaluated against the classical scheduling algorithms.
+
+The experimental evaluation will include:
+
+- PPO versus FIFO.
+- PPO versus SPT.
+- PPO versus EDD.
+- Evaluation using identical factory scenarios.
+- Independent evaluation seeds.
+- Different production workload levels.
+- Dynamic job arrival scenarios.
+- Machine breakdown and repair scenarios.
+- Processing time uncertainty.
+- Sequence-dependent setup times.
+- Different due-date tightness levels.
+- Generalization across unseen scenarios.
+- Statistical significance analysis.
+- Effect size evaluation.
+- Performance visualization.
+
+The evaluation will investigate whether reinforcement learning provides measurable improvements over classical dispatching rules under dynamic manufacturing conditions.
 
 ## 6. Testing and Code Quality
 
-**Latest verification: November 19, 2026**
+**Latest confirmed full test result: 87 passed**
 
-The project currently has **76 automated tests**, all passing.
+The project includes automated tests covering the domain models, simulation engine, scheduling algorithms, benchmark infrastructure, statistical analysis, and reinforcement learning environment.
 
-Latest test execution:
+Latest confirmed full test execution:
 
 ```text
-76 passed
+87 passed
 ```
 
-Quality assurance:
+The RL environment test module contains 11 tests covering:
 
-- Pytest: 76 passed.
-- Ruff: Import-order issues identified in two analysis scripts; automatic correction is pending.
-- No failing tests in the latest full test run.
+- Environment initialization.
+- Observation space validation.
+- Action space validation.
+- Deterministic reset behavior.
+- Random seed handling.
+- Action mask correctness.
+- Invalid action handling.
+- Episode completion.
+- Deadlock detection.
+
+Gymnasium `check_env` validation was also successful.
 
 Run the complete test suite:
 
 ```bash
 python -m pytest -v
-```
-
-Run code quality checks:
-
-```bash
-ruff check .
 ```
 
 Run tests in quiet mode:
@@ -295,84 +522,21 @@ Run tests in quiet mode:
 python -m pytest -q
 ```
 
-## 7. Upcoming Development Phases
+Run reinforcement learning environment tests:
 
-### Phase 8: Reinforcement Learning Environment
+```bash
+python -m pytest tests/test_rl_env.py -v
+```
 
-**Status: Planned**
+Run code quality checks:
 
-- Implement a Gymnasium-compatible environment.
-- Define the observation and state representation.
-- Design the action space.
-- Implement action masking for invalid scheduling decisions.
-- Design and validate the reward function.
-- Integrate the environment with the existing factory simulation engine.
+```bash
+ruff check .
+```
 
-### Phase 9: PPO Agent and Training
+**Code quality note:** Ruff import-order issues identified in the analysis scripts require final verification.
 
-**Status: Planned**
-
-- Implement PPO / MaskablePPO.
-- Configure training parameters.
-- Train and evaluate scheduling agents.
-- Monitor training using TensorBoard.
-- Investigate training stability and convergence.
-- Evaluate the trained policy on unseen random seeds.
-
-### Phase 10: Experimental Evaluation
-
-**Status: Planned**
-
-- Compare PPO against classical scheduling baselines.
-- Evaluate performance under different workload levels.
-- Investigate dynamic job arrivals and machine breakdowns.
-- Study processing time uncertainty and sequence-dependent setup times.
-- Analyze the impact of different due-date tightness levels.
-- Evaluate generalization across different factory scenarios.
-- Analyze statistical significance and effect sizes.
-- Visualize and interpret experimental results.
-
-## 8. Reproducibility
-
-Python dependencies are recorded in `requirements.txt`.
-
-Experiments use controlled random seeds and documented configuration files to support reproducibility.
-
-All scheduling algorithms are evaluated using equivalent factory scenarios and consistent performance metrics.
-
-The benchmark infrastructure is designed to support repeated experiments and quantitative comparisons across different production conditions.
-
-## 9. Current Project Status
-
-The following components have been implemented and tested:
-
-- Domain models and factory management.
-- Discrete-event factory simulation engine.
-- Machine breakdown and repair handling.
-- Classical scheduling algorithms (FIFO, SPT, EDD).
-- Scheduling runner.
-- Simulation performance metrics.
-- Reusable benchmark infrastructure.
-- Three production benchmark scenarios.
-- Multi-seed experimental execution.
-- Statistical summary generation.
-- Statistical comparison infrastructure.
-- Performance visualization.
-- Automated test suite.
-
-**Current development stage: Multi-Seed Baseline Evaluation and Statistical Analysis.**
-
-The benchmark infrastructure has been implemented and evaluated across three production scenarios using 30 random seeds for each scheduler/scenario combination.
-
-A total of 270 baseline experiments have been conducted.
-
-Performance visualization has been generated for makespan, mean flow time, and total tardiness.
-
-The current experimental analysis focuses on determining the consistency and statistical significance of the observed performance differences.
-
-The next major development objective is to implement the Gymnasium-compatible reinforcement learning environment and integrate the PPO-based scheduling agent.
-
-## 10. Preliminary Baseline Benchmark Results
+## 7. Preliminary Baseline Benchmark Results
 
 **Experiment Status: Initial Single-Seed Benchmark Completed**
 
@@ -436,14 +600,159 @@ The experiment was conducted using a single random seed (seed=42). Further exper
 
 The subsequent multi-seed benchmark experiments expand the evaluation to three production scenarios and 30 random seeds per scheduler/scenario combination.
 
-The statistical analysis is intended to establish whether the initial observations remain consistent across repeated experiments.
+These experiments establish a stronger and more reproducible baseline for the subsequent evaluation of the PPO-based reinforcement learning scheduling agent.
 
-These experiments will establish a stronger and more reproducible baseline for the subsequent evaluation of the PPO-based reinforcement learning scheduling agent.
+## 8. Reproducibility
+
+Reproducibility is an important part of the research methodology.
+
+The project uses controlled random seeds to ensure that scheduling algorithms can be compared under equivalent production conditions.
+
+The experimental infrastructure supports:
+
+- Reproducible factory scenario generation.
+- Seed-controlled simulation execution.
+- Identical scenario evaluation across scheduling algorithms.
+- Automated metric collection.
+- CSV-based result storage.
+- Multi-seed statistical analysis.
+- Independent reinforcement learning evaluation.
+
+Python dependencies are recorded in:
+
+```text
+requirements.txt
+```
+
+Random seeds are explicitly controlled in the simulation and reinforcement learning environment to support repeatable experiments.
+
+## 9. Current Project Status
+
+The following components have been implemented:
+
+- Development environment and project infrastructure.
+- Domain models and factory management.
+- Discrete-event factory simulation engine.
+- Machine breakdown and repair handling.
+- Classical scheduling algorithms (FIFO, SPT, EDD).
+- Scheduling runner.
+- Simulation performance metrics.
+- Reusable benchmark infrastructure.
+- Three production benchmark scenarios.
+- Multi-seed experimental execution.
+- Statistical summary generation.
+- Statistical comparison infrastructure.
+- Performance visualization.
+- Gymnasium-compatible reinforcement learning environment.
+- 109-dimensional observation space.
+- 30-action discrete scheduling space.
+- Dynamic action masking.
+- Deterministic environment resets.
+- MaskablePPO training infrastructure.
+- Initial CUDA and GPU validation.
+- Automated reinforcement learning environment tests.
+
+**Latest confirmed full test result: 87 passed.**
+
+### Current Development Stage
+
+**Gymnasium Environment Completed — MaskablePPO Training and Baseline Statistical Interpretation in Progress.**
+
+The classical baseline infrastructure has been evaluated using 270 experiments across three production scenarios and 30 random seeds per scheduler/scenario combination.
+
+The statistical analysis infrastructure and performance visualization have been implemented.
+
+The Gymnasium environment has been integrated with the SimPy simulation engine and successfully validated.
+
+The GPU development environment has also been tested using the NVIDIA GTX 1050 Ti.
+
+The next major milestone is to validate factory-specific MaskablePPO training and establish a reproducible evaluation pipeline for comparing the trained reinforcement learning agent against FIFO, SPT, and EDD.
+
+## 10. Upcoming Development Roadmap
+
+| Phase | Development Objective | Status |
+|---|---|---|
+| 1 | Development Environment | Completed |
+| 2 | Domain Models | Completed |
+| 3 | Factory Simulation Engine | Completed |
+| 4 | Classical Scheduling Baselines | Completed |
+| 5 | Simulation Performance Metrics | Completed |
+| 6 | Benchmark Infrastructure | Completed |
+| 7 | Statistical Analysis and Visualization | Implemented |
+| 8 | Gymnasium RL Environment | Completed |
+| 9 | MaskablePPO Agent and Training | In Progress |
+| 10 | RL Experimental Evaluation | Planned |
+| 11 | Advanced Scenario Evaluation and Robustness Analysis | Planned |
+| 12 | Final Research Analysis and Documentation | Planned |
+| 13 | Unity-Based Factory Visualization | Planned |
+
+## 11. Future Unity-Based Factory Visualization
+
+**Status: Planned — Not Yet Integrated**
+
+After validating the SimPy simulation and reinforcement learning research pipeline, Unity will be introduced as a visual factory simulation layer.
+
+The purpose of the Unity integration is to provide a three-dimensional representation of factory operations and scheduling decisions.
+
+Potential visualization features include:
+
+- Three-dimensional factory layout.
+- Production machines and workstations.
+- Job movement between machines.
+- Machine operational states.
+- Machine breakdown and repair visualization.
+- Real-time scheduling decisions.
+- Production progress visualization.
+- Comparison of classical scheduling and PPO-based decisions.
+
+The research simulation engine will remain the primary source of scheduling logic and experimental data.
+
+Unity will initially serve as a visualization and interactive simulation layer rather than replacing the SimPy research environment.
+
+The integration architecture and communication mechanism between Python and Unity will be developed in a later phase.
+
+## 12. Research Methodology
+
+The research follows a simulation-based experimental methodology.
+
+The overall methodology consists of the following stages:
+
+1. Develop a discrete-event manufacturing simulation.
+2. Implement classical dispatching rules.
+3. Establish baseline scheduling performance.
+4. Conduct reproducible multi-seed experiments.
+5. Analyze baseline results statistically.
+6. Develop a Gymnasium-compatible scheduling environment.
+7. Train a MaskablePPO scheduling agent.
+8. Evaluate the trained policy under equivalent conditions.
+9. Compare reinforcement learning with classical scheduling methods.
+10. Investigate robustness and generalization.
+11. Interpret experimental findings and document research conclusions.
+
+The primary performance metrics are:
+
+- Makespan.
+- Mean Flow Time.
+- Total Tardiness.
+- Mean Tardiness.
+- Machine Utilization.
+
+The evaluation will consider both scheduling efficiency and the ability to maintain performance under dynamic manufacturing conditions.
 
 ---
 
 **Research Project:** AI-Based Dynamic Factory Production Scheduling Using Reinforcement Learning
 
-**Current Milestone:** Multi-Seed Classical Baseline Evaluation
+**Current Milestone:** Gymnasium Environment Completed — MaskablePPO Training Validation
 
-**Next Milestone:** Gymnasium Environment and PPO Integration
+**Next Milestone:** Factory-Specific PPO Training and Independent Policy Evaluation
+
+**Research Approach:** Simulation-Based Experimental Research
+
+**Primary Reinforcement Learning Algorithm:** MaskablePPO
+
+**Classical Baselines:** FIFO, SPT, EDD
+
+**Simulation Framework:** SimPy
+
+**Future Visualization Platform:** Unity

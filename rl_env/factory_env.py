@@ -28,6 +28,10 @@ class FactorySchedulingEnv(gym.Env):
         super().__init__()
 
         self.config = config or ScenarioConfig()
+        self._has_reset = False
+
+        self.base_config = config or ScenarioConfig()
+        self.config = self.base_config
 
         self.job_ids = [
             f"J{i + 1}"
@@ -105,16 +109,28 @@ class FactorySchedulingEnv(gym.Env):
         self._episode_done = False
         self._deadlocked = False
 
+    
     def reset(self, seed=None, options=None):
+        if seed is None and not self._has_reset:
+            seed = self.config.seed
+
         super().reset(seed=seed)
+
+        if seed is not None:
+            episode_seed = seed
+        else:
+            episode_seed = int(
+                self.np_random.integers(0, 2**31 - 1)
+            )
+
+        self.config = replace(
+            self.config,
+            seed=episode_seed,
+        )
 
         episode_config = self.config
 
-        if seed is not None:
-            episode_config = replace(
-                self.config,
-                seed=seed,
-            )
+        self._has_reset = True
 
         factory = build_factory(episode_config)
 
@@ -139,6 +155,7 @@ class FactorySchedulingEnv(gym.Env):
         }
 
         return observation, info
+
 
     def step(self, action):
         if self.engine is None:
