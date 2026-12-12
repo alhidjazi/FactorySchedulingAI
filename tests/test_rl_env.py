@@ -98,7 +98,7 @@ def test_valid_action_advances_environment(env):
     previous_time = env.engine.current_time
     previous_event_count = len(env.engine.event_log)
 
-    obs, reward, terminated, truncated, info = env.step(action)
+    obs, reward, _terminated, truncated, info = env.step(action)
 
     assert "invalid_action" not in info
     assert env.engine.current_time >= previous_time
