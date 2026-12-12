@@ -1,5 +1,9 @@
 # AI-Based Dynamic Factory Production Scheduling
 
+![Tests](https://img.shields.io/badge/tests-128%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Experiments](https://img.shields.io/badge/benchmark%20runs-300-blue)
+
+**Last verified: December 13, 2026**
+
 ## Research Project
 
 **AI-Based Dynamic Factory Production Scheduling Using Reinforcement Learning: A Simulation-Based Approach with PPO and Classical Dispatching Rules**
@@ -78,6 +82,12 @@ The GPU validation environment has been tested with:
 | Gymnasium | 1.4.0 |
 | Stable-Baselines3 | 2.9.2 |
 | SB3-Contrib | 2.9.2 |
+| NumPy | 2.4.6 |
+| Pandas | 3.1.2 |
+| SciPy | 1.17.1 |
+| Matplotlib | 3.11.2 |
+| Ruff | 0.17.7 |
+| Pytest | 9.2.0 |
 
 **Hardware consideration:** The GTX 1050 Ti has Compute Capability 6.1. GPU compatibility depends on the installed PyTorch build and its supported CUDA architectures. CUDA functionality has been verified using a compatible test environment.
 
@@ -86,48 +96,46 @@ The GPU validation environment has been tested with:
 ```text
 FactorySchedulingAI/
 ├── agents/
-│   ├── __init__.py
-│   └── train_maskable_ppo.py
-│
-├── baselines/
-│   ├── fifo.py
-│   ├── spt.py
-│   ├── edd.py
-│   └── runner.py
-│
+│   ├── train_maskable_ppo.py
+│   └── evaluate_maskable_ppo.py
+├── baselines/                 # FIFO, SPT, EDD and scheduling runner
 ├── configs/
-│
 ├── datasets/
-│
 ├── experiments/
+│   ├── scenarios.py
+│   ├── benchmark.py
+│   ├── results.py
 │   ├── analyze_results.py
 │   ├── statistical_tests.py
-│   └── plot_results.py
-│
-├── factory_sim/
-│   ├── models/
-│   ├── simulation.py
-│   └── metrics.py
-│
-├── logs/
-│
-├── models/
-│
-├── results/
-│   └── figures/
-│
+│   ├── plot_results.py
+│   └── compare_schedulers.py
+├── factory_sim/               # Domain models, simulation and metrics
 ├── rl_env/
-│   ├── __init__.py
 │   └── factory_env.py
-│
 ├── tests/
-│   ├── test_baselines.py
-│   ├── test_simulation.py
-│   ├── test_metrics.py
-│   ├── test_benchmarks.py
-│   ├── test_statistical_tests.py
-│   └── test_rl_env.py
-│
+│   ├── test_rl_env.py
+│   ├── test_ppo_evaluation.py
+│   ├── test_compare_schedulers.py
+│   └── ...
+├── logs/
+├── models/
+│   └── maskable_ppo/          # Local models, checkpoints and TensorBoard
+├── results/
+│   ├── baseline_10x3.csv
+│   ├── baseline_25x3.csv
+│   ├── baseline_50x3.csv
+│   ├── statistical_summary.csv
+│   ├── statistical_tests.csv
+│   ├── friedman_tests.csv
+│   ├── figures/
+│   └── ppo_evaluation/
+│       ├── ppo_smoke_test.csv
+│       ├── ppo_10x3.csv
+│       └── comparison/
+│           ├── combined_results.csv
+│           ├── performance_summary.csv
+│           ├── relative_performance.csv
+│           └── paired_comparison.csv
 ├── run_benchmarks.py
 ├── requirements.txt
 └── README.md
@@ -289,11 +297,9 @@ The analysis covers:
 - Statistical comparison of scheduling algorithms.
 - Visualization of experimental results.
 
-Three performance comparison figures have been generated:
+Eight baseline performance figures have been generated in PNG and PDF formats: makespan, mean flow time, total tardiness, mean tardiness, overall machine utilization, and individual utilization for M1, M2 and M3. A contact sheet is also available.
 
-1. `makespan_comparison.png`
-2. `mean_flow_time_comparison.png`
-3. `total_tardiness_comparison.png`
+The baseline statistical infrastructure includes Friedman and paired Wilcoxon tests, Holm correction and bootstrap confidence intervals. Final interpretation remains pending.
 
 The visualization implementation calculates two-sided 95% Student's t confidence intervals using the experiment count and sample standard deviation.
 
@@ -394,147 +400,68 @@ The environment successfully completed the tested production episode without dea
 
 ### Phase 9: MaskablePPO Agent and GPU Training
 
-**Status: Implementation Started — Initial Training Validation in Progress**
+**Status: Training infrastructure completed and smoke-tested — final training pending**
 
-The reinforcement learning training infrastructure has been introduced using Stable-Baselines3 and SB3-Contrib.
+The training script supports CPU/CUDA selection, random seed initialization, checkpoint callbacks, TensorBoard logging and final model persistence. A short factory-specific training run requested 2,000 timesteps (512-step rollouts imply 2,048 steps under normal completion). The saved model was successfully loaded on CPU with observation shape `(109,)`, action space `Discrete(30)` and `MaskableActorCriticPolicy`.
 
-The selected algorithm is:
+| Hyperparameter | Value |
+|---|---:|
+| Policy | MlpPolicy |
+| Learning rate | 0.0003 |
+| Rollout steps | 512 |
+| Batch size | 64 |
+| Epochs | 10 |
+| Gamma | 0.99 |
+| GAE lambda | 0.95 |
+| Entropy coefficient | 0.01 |
+| Training seed | 42 |
 
-**MaskablePPO (Proximal Policy Optimization with Invalid Action Masking).**
+Verified local artifacts: final model, 1,000-step and 2,000-step checkpoints (approximately 320 KB each), and two TensorBoard event files. CUDA 12.6 on the GTX 1050 Ti passed a real matrix multiplication test after installing analysis dependencies. CartPole GPU smoke testing was also completed previously.
 
-MaskablePPO was selected because the factory scheduling environment contains dynamically changing valid and invalid scheduling actions.
-
-Implemented and prepared functionality includes:
-
-- MaskablePPO integration.
-- Factory environment initialization.
-- Observation and action space integration.
-- Dynamic action masking.
-- Reproducible random seed configuration.
-- Device selection for CPU or CUDA.
-- Model training configuration.
-- Model persistence.
-
-The GPU development environment was independently validated using PyTorch.
-
-**GPU Validation**
-
-| Test | Result |
-|---|---|
-| NVIDIA GPU Detection | Successful |
-| CUDA Availability | True |
-| CUDA Tensor Allocation | Successful |
-| CUDA Matrix Multiplication | Successful |
-| GTX 1050 Ti | Successfully detected |
-| MaskablePPO CartPole Training | Successful |
-
-A 512-timestep MaskablePPO CartPole training test was successfully executed using the GTX 1050 Ti.
-
-The action-masking mechanism was also validated independently using the CartPole test environment.
-
-**Important distinction:** Successful CartPole GPU training verifies the compatibility of the selected reinforcement learning stack with the GPU. It does not establish that factory scheduling training has converged or that the factory agent outperforms the classical baselines.
-
-A short factory-environment training run has also been initiated for initial integration validation.
-
-The following training command is used for this test:
-
-```bash
-python -m agents.train_maskable_ppo \
-    --total-timesteps 2000 \
-    --seed 42 \
-    --device cuda
-```
-
-The factory-specific training results and learning performance still require verification.
-
-Remaining tasks:
-
-- Verify successful completion of factory-environment training.
-- Inspect training reward progression.
-- Monitor learning stability.
-- Integrate and verify TensorBoard monitoring.
-- Validate checkpoint and final model persistence.
-- Investigate training convergence.
-- Perform independent policy evaluation.
-- Evaluate the trained model using unseen random seeds.
+The reward is `-(elapsed_time + newly_completed_job_tardiness) / time_scale`. Mean flow time is not directly optimized. Training convergence and policy superiority have not been established.
 
 ### Phase 10: Reinforcement Learning Experimental Evaluation
 
-**Status: Planned**
+**Status: Preliminary evaluation and comparative benchmark infrastructure completed**
 
-After validating the PPO training process, the trained agent will be evaluated against the classical scheduling algorithms.
+| Subphase | Deliverable | Status |
+|---|---|---|
+| 10.1 | PPO evaluation script | Completed |
+| 10.2 | 11 evaluation tests | Completed |
+| 10.3 | 30-seed preliminary evaluation | Completed |
+| 10.3.1 | Analysis dependency configuration | Completed |
+| 10.3.2 | Data validation and descriptive analysis | Completed |
+| 10.4 | Comparative benchmark module | Completed |
+| 10.4.1 | 23 comparison tests | Completed |
+| 10.5 | Training / validation / test protocol | Next |
+| 10.6 | Extended multi-seed PPO training | Planned |
+| 10.7 | PPO statistical evaluation | Planned |
 
-The experimental evaluation will include:
+`agents/evaluate_maskable_ppo.py` loads a saved model, checks observation/action space compatibility, uses deterministic prediction with action masks, enforces a maximum operation count, rejects invalid actions and truncated episodes, and exports baseline-compatible metrics. Episode reward and length are reported in the terminal but not yet persisted in CSV.
 
-- PPO versus FIFO.
-- PPO versus SPT.
-- PPO versus EDD.
-- Evaluation using identical factory scenarios.
-- Independent evaluation seeds.
-- Different production workload levels.
-- Dynamic job arrival scenarios.
-- Machine breakdown and repair scenarios.
-- Processing time uncertainty.
-- Sequence-dependent setup times.
-- Different due-date tightness levels.
-- Generalization across unseen scenarios.
-- Statistical significance analysis.
-- Effect size evaluation.
-- Performance visualization.
-
-The evaluation will investigate whether reinforcement learning provides measurable improvements over classical dispatching rules under dynamic manufacturing conditions.
+`experiments/compare_schedulers.py` validates schemas, scenario consistency, paired seeds, duplicates, missing/non-finite values, tardiness and utilization consistency. It calculates descriptive statistics, relative mean improvement and paired win/tie/loss counts, and exports four CSV files. Both default and explicit CLI paths were successfully tested.
 
 ## 6. Testing and Code Quality
 
-**Latest confirmed full test result: 87 passed**
+**Latest verified: December 13, 2026 — 128 passed in 2.48 seconds.**
 
-The project includes automated tests covering the domain models, simulation engine, scheduling algorithms, benchmark infrastructure, statistical analysis, and reinforcement learning environment.
+| Test group | Tests |
+|---|---:|
+| Existing suite before this session | 94 |
+| PPO evaluation | 11 |
+| Comparative benchmark | 23 |
+| Total | 128 |
 
-Latest confirmed full test execution:
-
-```text
-87 passed
-```
-
-The RL environment test module contains 11 tests covering:
-
-- Environment initialization.
-- Observation space validation.
-- Action space validation.
-- Deterministic reset behavior.
-- Random seed handling.
-- Action mask correctness.
-- Invalid action handling.
-- Episode completion.
-- Deadlock detection.
-
-Gymnasium `check_env` validation was also successful.
-
-Run the complete test suite:
-
-```bash
-python -m pytest -v
-```
-
-Run tests in quiet mode:
+The evaluation tests use a deterministic mock masked policy; comparison tests use synthetic paired datasets. They do not establish learning performance. Ruff, compileall and git diff checks passed. Import ordering and an unused test variable were corrected.
 
 ```bash
 python -m pytest -q
+python -m pytest tests/test_ppo_evaluation.py -v
+python -m pytest tests/test_compare_schedulers.py -v
+python -m ruff check .
+python -m compileall -q agents experiments tests
+git diff --check
 ```
-
-Run reinforcement learning environment tests:
-
-```bash
-python -m pytest tests/test_rl_env.py -v
-```
-
-Run code quality checks:
-
-```bash
-ruff check .
-```
-
-**Code quality note:** Ruff import-order issues identified in the analysis scripts require final verification.
 
 ## 7. Preliminary Baseline Benchmark Results
 
@@ -602,89 +529,170 @@ The subsequent multi-seed benchmark experiments expand the evaluation to three p
 
 These experiments establish a stronger and more reproducible baseline for the subsequent evaluation of the PPO-based reinforcement learning scheduling agent.
 
-## 8. Reproducibility
+## 8. Preliminary Multi-Seed PPO Results
 
-Reproducibility is an important part of the research methodology.
+The main benchmark dataset contains 300 runs: 270 classical baseline runs across three factory sizes and 30 PPO runs on the 10x3 scenario. The paired 10x3 comparison contains 120 runs (30 per scheduler). The smoke test is not counted separately.
 
-The project uses controlled random seeds to ensure that scheduling algorithms can be compared under equivalent production conditions.
+| Configuration | Value |
+|---|---|
+| Jobs / machines | 10 / 3 |
+| Operations per job | 2–4 |
+| Processing times | 3–12 |
+| Maximum release time | 20 |
+| Due-date factor | 1.5 |
+| Evaluation device | CPU |
+| Prediction | Deterministic, masked |
+| Completed episodes | 30/30 |
+| Truncated episodes / deadlocks | 0 / 0 |
+| Missing values | 0 |
 
-The experimental infrastructure supports:
+Evaluation seeds: `42, 123, 456, 789, 2026, 1001–1025`.
 
-- Reproducible factory scenario generation.
-- Seed-controlled simulation execution.
-- Identical scenario evaluation across scheduling algorithms.
-- Automated metric collection.
-- CSV-based result storage.
-- Multi-seed statistical analysis.
-- Independent reinforcement learning evaluation.
+### Mean performance (30 runs per scheduler)
 
-Python dependencies are recorded in:
+| Metric | FIFO | SPT | EDD | PPO |
+|---|---:|---:|---:|---:|
+| Makespan ↓ | 81.2220 | **66.2947** | 81.4713 | 84.4430 |
+| Mean flow time ↓ | 38.5119 | **31.0361** | 36.6836 | 42.7576 |
+| Total tardiness ↓ | 171.7583 | **93.7927** | 148.7050 | 209.3170 |
+| Mean tardiness ↓ | 17.1758 | **9.3793** | 14.8705 | 20.9317 |
+| Overall utilization (%) | 87.6576 | 85.4942 | 85.7953 | 85.9224 |
+| M1 utilization (%) | 88.1268 | 85.6356 | 87.3955 | 86.6905 |
+| M2 utilization (%) | 88.2174 | 85.7925 | 86.2217 | 84.4652 |
+| M3 utilization (%) | 86.6285 | 85.0546 | 83.7686 | 86.6116 |
 
-```text
-requirements.txt
+### Sample standard deviation
+
+| Metric | FIFO | SPT | EDD | PPO |
+|---|---:|---:|---:|---:|
+| Makespan | 9.8116 | 9.5359 | 11.5796 | 11.6695 |
+| Mean flow time | 6.9790 | 5.7504 | 6.6237 | 7.3637 |
+| Total tardiness | 44.1861 | 30.4697 | 44.0498 | 47.4006 |
+| Mean tardiness | 4.4186 | 3.0470 | 4.4050 | 4.7401 |
+| Overall utilization (percentage points) | 4.2764 | 5.7572 | 4.6138 | 5.3363 |
+
+### PPO relative improvement (%)
+
+Positive values indicate lower costs for PPO; negative values indicate worse performance. The denominator is the baseline mean.
+
+| Metric | vs FIFO | vs SPT | vs EDD |
+|---|---:|---:|---:|
+| Makespan | -3.97 | -27.38 | -3.65 |
+| Mean flow time | -11.02 | -37.77 | -16.56 |
+| Total tardiness | -21.87 | -123.17 | -40.76 |
+| Mean tardiness | -21.87 | -123.17 | -40.76 |
+
+### Paired win / tie / loss (PPO perspective)
+
+| Metric | vs FIFO | vs SPT | vs EDD |
+|---|---|---|---|
+| Makespan | 10 / 0 / 20 | 0 / 0 / 30 | 13 / 1 / 16 |
+| Mean flow time | 5 / 0 / 25 | 0 / 0 / 30 | 3 / 0 / 27 |
+| Total tardiness | 5 / 0 / 25 | 0 / 0 / 30 | 2 / 0 / 28 |
+| Mean tardiness | 5 / 0 / 25 | 0 / 0 / 30 | 2 / 0 / 28 |
+
+SPT achieved the lowest mean costs and beat the current PPO policy on all 30 paired scenarios for each minimization metric. PPO nevertheless completed every episode. To match SPT's observed means, PPO would need reductions of approximately 21.49% in makespan, 27.41% in mean flow time and 55.19% in total tardiness relative to its own current values. These are reference targets, not predicted training outcomes.
+
+The results are exploratory: seed 42 was used in training, other seed overlap has not been ruled out, and only one short-trained policy was evaluated. No PPO significance test or general superiority claim is made. Total and mean tardiness are redundant at fixed job count.
+
+### Visualizations
+
+Existing classical baseline figures (PNG previews; PDF versions are in `results/figures/`):
+
+![Baseline makespan](results/figures/makespan_comparison.png)
+
+![Baseline mean flow time](results/figures/mean_flow_time_comparison.png)
+
+![Baseline total tardiness](results/figures/total_tardiness_comparison.png)
+
+[Mean tardiness](results/figures/mean_tardiness_comparison.png) · [Overall utilization](results/figures/overall_machine_utilization_comparison.png) · [M1](results/figures/utilization_M1_comparison.png) · [M2](results/figures/utilization_M2_comparison.png) · [M3](results/figures/utilization_M3_comparison.png)
+
+The following charts are README-native Mermaid visualizations of the verified preliminary means, not newly generated experimental PNG files.
+
+```mermaid
+xychart-beta
+    title "Mean makespan — 30 seeds"
+    x-axis [FIFO, SPT, EDD, PPO]
+    y-axis "Simulation time" 0 --> 100
+    bar [81.222, 66.2947, 81.4713, 84.443]
 ```
 
-Random seeds are explicitly controlled in the simulation and reinforcement learning environment to support repeatable experiments.
+```mermaid
+xychart-beta
+    title "Mean flow time — 30 seeds"
+    x-axis [FIFO, SPT, EDD, PPO]
+    y-axis "Simulation time" 0 --> 50
+    bar [38.5119, 31.0361, 36.6836, 42.7576]
+```
 
-## 9. Current Project Status
+```mermaid
+xychart-beta
+    title "Mean total tardiness — 30 seeds"
+    x-axis [FIFO, SPT, EDD, PPO]
+    y-axis "Simulation time" 0 --> 250
+    bar [171.7583, 93.7927, 148.705, 209.317]
+```
 
-The following components have been implemented:
+```mermaid
+xychart-beta
+    title "Automated test suite growth"
+    x-axis [Baseline, Gymnasium, Training, Evaluation, Comparison]
+    y-axis "Passing tests" 0 --> 140
+    bar [76, 87, 94, 105, 128]
+```
 
-- Development environment and project infrastructure.
-- Domain models and factory management.
-- Discrete-event factory simulation engine.
-- Machine breakdown and repair handling.
-- Classical scheduling algorithms (FIFO, SPT, EDD).
-- Scheduling runner.
-- Simulation performance metrics.
-- Reusable benchmark infrastructure.
-- Three production benchmark scenarios.
-- Multi-seed experimental execution.
-- Statistical summary generation.
-- Statistical comparison infrastructure.
-- Performance visualization.
-- Gymnasium-compatible reinforcement learning environment.
-- 109-dimensional observation space.
-- 30-action discrete scheduling space.
-- Dynamic action masking.
-- Deterministic environment resets.
-- MaskablePPO training infrastructure.
-- Initial CUDA and GPU validation.
-- Automated reinforcement learning environment tests.
+### Reproducing the preliminary comparison
 
-**Latest confirmed full test result: 87 passed.**
+Use the verified Python environment. The existing `requirements.txt` is not an exact lock of the CUDA-compatible environment; do not blindly reinstall it over the working GPU environment. A dependency lock and installation protocol remain planned.
 
-### Current Development Stage
+```bash
+python -m agents.train_maskable_ppo --total-timesteps 2000 --seed 42 --device cuda --checkpoint-freq 1000
+python -m agents.evaluate_maskable_ppo \
+    --model-path models/maskable_ppo/maskable_ppo_seed_42.zip \
+    --seeds 42 123 456 789 2026 $(seq 1001 1025) \
+    --device cpu --output results/ppo_evaluation/ppo_10x3.csv
+python -m experiments.compare_schedulers
+```
 
-**Gymnasium Environment Completed — MaskablePPO Training and Baseline Statistical Interpretation in Progress.**
+Training again may overwrite the existing model; use a separate output directory for new runs. Exact numerical reproduction across hardware is not guaranteed. The model and logs are local artifacts; their remote availability is not assumed.
 
-The classical baseline infrastructure has been evaluated using 270 experiments across three production scenarios and 30 random seeds per scheduler/scenario combination.
+| Comparison output | Data rows |
+|---|---:|
+| `combined_results.csv` | 120 |
+| `performance_summary.csv` | 32 |
+| `relative_performance.csv` | 12 |
+| `paired_comparison.csv` | 12 |
 
-The statistical analysis infrastructure and performance visualization have been implemented.
+## 9. Development Session — December 12–13, 2026
 
-The Gymnasium environment has been integrated with the SimPy simulation engine and successfully validated.
+- Verified saved PPO model, checkpoints and TensorBoard event files.
+- Fixed two Ruff issues and installed missing analysis dependencies while preserving PyTorch and NumPy versions.
+- Implemented deterministic PPO evaluation and 11 automated tests.
+- Completed a single-seed smoke test and 30-seed preliminary evaluation.
+- Validated 120 paired records and computed descriptive and relative performance statistics.
+- Implemented comparative benchmark CLI and four CSV exports.
+- Added 23 comparison tests; full suite increased from 94 to 128 passing tests.
+- Verified CUDA computation, dependency consistency, linting and compilation.
 
-The GPU development environment has also been tested using the NVIDIA GTX 1050 Ti.
+## 10. Development Roadmap
 
-The next major milestone is to validate factory-specific MaskablePPO training and establish a reproducible evaluation pipeline for comparing the trained reinforcement learning agent against FIFO, SPT, and EDD.
-
-## 10. Upcoming Development Roadmap
-
-| Phase | Development Objective | Status |
+| Phase | Objective | Status |
 |---|---|---|
-| 1 | Development Environment | Completed |
-| 2 | Domain Models | Completed |
-| 3 | Factory Simulation Engine | Completed |
-| 4 | Classical Scheduling Baselines | Completed |
-| 5 | Simulation Performance Metrics | Completed |
-| 6 | Benchmark Infrastructure | Completed |
-| 7 | Statistical Analysis and Visualization | Implemented |
-| 8 | Gymnasium RL Environment | Completed |
-| 9 | MaskablePPO Agent and Training | In Progress |
-| 10 | RL Experimental Evaluation | Planned |
-| 11 | Advanced Scenario Evaluation and Robustness Analysis | Planned |
-| 12 | Final Research Analysis and Documentation | Planned |
-| 13 | Unity-Based Factory Visualization | Planned |
+| 1–6 | Environment, domain, simulation, baselines, metrics and benchmarks | Completed |
+| 7 | Baseline statistical analysis and visualization | Implemented; interpretation pending |
+| 8 | Gymnasium environment | Completed |
+| 9 | MaskablePPO training infrastructure | Completed; final training pending |
+| 10.1–10.4.1 | Preliminary PPO evaluation and comparison | Completed |
+| 10.5 | Training / validation / test protocol | Next |
+| 10.6 | Extended PPO training and convergence analysis | Planned |
+| 10.7 | Statistical evaluation and effect sizes | Planned |
+| 11 | Advanced manufacturing scenarios and robustness | Planned |
+| 12 | Unity visualization | Planned |
+| 13 | Final research documentation | Planned |
+
+Next steps: enforce disjoint scenario seed pools, record episode seeds and configuration, introduce masked validation callbacks and best-model selection, evaluate multiple training seeds and budgets (10k, 50k, 100k), and reserve test scenarios for final evaluation. Add persistent episode diagnostics and a verified dependency lock.
+
+The current model is restricted to 10x3: observation/action dimensions are 109/30, compared with 244/75 for 25x3 and 469/150 for 50x3. Separate models or a redesigned variable-size representation are required. Breakdown support exists in the simulation engine, but breakdown injection, processing uncertainty and sequence-dependent setup experiments are not yet implemented in the current benchmark scenario generator.
 
 ## 11. Future Unity-Based Factory Visualization
 
@@ -743,9 +751,9 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Research Project:** AI-Based Dynamic Factory Production Scheduling Using Reinforcement Learning
 
-**Current Milestone:** Gymnasium Environment Completed — MaskablePPO Training Validation
+**Current Milestone:** Preliminary Multi-Seed PPO Evaluation and Comparative Benchmark Completed (128 tests)
 
-**Next Milestone:** Factory-Specific PPO Training and Independent Policy Evaluation
+**Next Milestone:** Training / Validation / Test Protocol (Phase 10.5)
 
 **Research Approach:** Simulation-Based Experimental Research
 
