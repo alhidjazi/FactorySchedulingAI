@@ -1,6 +1,6 @@
 # AI-Based Dynamic Factory Production Scheduling
 
-![Tests](https://img.shields.io/badge/tests-128%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Experiments](https://img.shields.io/badge/benchmark%20runs-300-blue)
+![Tests](https://img.shields.io/badge/tests-129%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
 
 **Last verified: December 13, 2026**
 
@@ -422,7 +422,7 @@ The reward is `-(elapsed_time + newly_completed_job_tardiness) / time_scale`. Me
 
 ### Phase 10: Reinforcement Learning Experimental Evaluation
 
-**Status: Preliminary evaluation and comparative benchmark infrastructure completed**
+**Status: Held-out evaluation completed**
 
 | Subphase | Deliverable | Status |
 |---|---|---|
@@ -434,8 +434,8 @@ The reward is `-(elapsed_time + newly_completed_job_tardiness) / time_scale`. Me
 | 10.4 | Comparative benchmark module | Completed |
 | 10.4.1 | 23 comparison tests | Completed |
 | 10.5 | Training / validation / test protocol | Implemented |
-| 10.6 | Extended multi-seed PPO training | Planned |
-| 10.7 | PPO statistical evaluation | Planned |
+| 10.6 | Extended multi-seed PPO training and warm-start experiments | Completed for the 10k and 50k budgets |
+| 10.7 | Held-out evaluation and paired statistical analysis | Completed |
 
 `agents/evaluate_maskable_ppo.py` loads a saved model, checks observation/action space compatibility, uses deterministic prediction with action masks, enforces a maximum operation count, rejects invalid actions and truncated episodes, and exports baseline-compatible metrics. Episode reward and length are reported in the terminal but not yet persisted in CSV.
 
@@ -694,6 +694,29 @@ python -m experiments.compare_schedulers \
     --output-dir results/protocol_seed42_10k_test/comparison
 ```
 
+### Phase 10.7 — Held-Out Test Results
+
+Three MaskablePPO actors learned to imitate SPT on 15,346 masked dispatch decisions from 512 training scenarios. The held-out evaluation used their frozen imitation checkpoints from before the first PPO update, with model seeds 42, 43 and 44. The checkpoint hashes and analysis plan were recorded before opening the test split. The warm-start and step-zero evaluation code ran from a local experiment checkout based on commit `fd5042d`.
+
+All methods used the same 30 previously reserved 10x3 instances (scenario seeds 30000–30029). All 90 learned-policy episodes completed. For each scenario, the learned-policy result is the arithmetic mean of the three fixed policies. The table reports the mean and sample standard deviation across the 30 scenarios.
+
+| Scheduler | Total tardiness ↓ | Makespan ↓ | Mean flow time ↓ | Machine utilization |
+| --- | ---: | ---: | ---: | ---: |
+| FIFO | 173.87 ± 32.09 | 82.01 ± 8.94 | 39.23 ± 4.44 | 87.66% ± 3.39% |
+| SPT | 103.20 ± 25.88 | 67.30 ± 7.09 | 32.32 ± 4.64 | 86.06% ± 4.18% |
+| EDD | 166.48 ± 40.09 | 85.92 ± 10.43 | 38.81 ± 5.64 | 85.29% ± 3.88% |
+| SPT imitation (three model seeds) | 104.21 ± 24.25 | 67.78 ± 7.03 | 32.56 ± 4.62 | 85.67% ± 4.04% |
+
+The primary outcome was total tardiness. Differences below are the learned policy's scenario-level average minus the classical scheduler's result on the same scenario. The 95% percentile bootstrap intervals used 20,000 paired resamples of the 30 scenarios.
+
+| Reference scheduler | Mean tardiness difference | 95% bootstrap interval | Wins / ties / losses |
+| --- | ---: | ---: | ---: |
+| FIFO | -69.66 | -80.54 to -59.91 | 30 / 0 / 0 |
+| SPT | +1.02 | -5.29 to +7.22 | 14 / 0 / 16 |
+| EDD | -62.26 | -74.28 to -50.39 | 29 / 0 / 1 |
+
+SPT imitation reduced mean total tardiness by 40.1% against FIFO and 37.4% against EDD. Its mean tardiness was 0.99% higher than SPT, and the paired interval for that difference included zero. The intervals describe scenario-level uncertainty for the three fixed policies and the tested 10x3 generator.
+
 ## 9. Development Session — December 12–13, 2026
 
 - Verified saved PPO model, checkpoints and TensorBoard event files.
@@ -715,13 +738,13 @@ python -m experiments.compare_schedulers \
 | 9 | MaskablePPO training infrastructure | Completed; final training pending |
 | 10.1–10.4.1 | Preliminary PPO evaluation and comparison | Completed |
 | 10.5 | Training / validation / test protocol | Implemented |
-| 10.6 | Extended PPO training and convergence analysis | Planned |
-| 10.7 | Statistical evaluation and effect sizes | Planned |
+| 10.6 | Extended multi-seed PPO training and warm-start experiments | Completed for the 10k and 50k budgets |
+| 10.7 | Held-out evaluation and paired statistical analysis | Completed |
 | 11 | Advanced manufacturing scenarios and robustness | Planned |
 | 12 | Unity visualization | Planned |
 | 13 | Final research documentation | Planned |
 
-Phase 10.6 will evaluate multiple model seeds and training budgets (10k, 50k and 100k steps). A verified dependency lock remains planned.
+Phase 10.6 evaluated the 10k and 50k training budgets across multiple model seeds. SPT initialization substantially reduced validation tardiness relative to random initialization. Phase 10.7 used the imitation checkpoint for each model seed. A verified dependency lock remains planned.
 
 The current model is restricted to 10x3: observation/action dimensions are 109/30, compared with 244/75 for 25x3 and 469/150 for 50x3. Separate models or a redesigned variable-size representation are required. Breakdown support exists in the simulation engine, but breakdown injection, processing uncertainty and sequence-dependent setup experiments are not yet implemented in the current benchmark scenario generator.
 
@@ -782,9 +805,9 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Research Project:** AI-Based Dynamic Factory Production Scheduling Using Reinforcement Learning
 
-**Current Milestone:** Preliminary Multi-Seed PPO Evaluation and Comparative Benchmark Completed (128 tests)
+**Current Milestone** — Held-out evaluation and paired statistical analysis completed (Phase 10.7)
 
-**Next Milestone:** Extended PPO Training and Convergence Analysis (Phase 10.6)
+**Next Milestone** — Advanced manufacturing scenarios and robustness (Phase 11)
 
 **Research Approach:** Simulation-Based Experimental Research
 
