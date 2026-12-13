@@ -1,12 +1,15 @@
 import argparse
-from dataclasses import dataclass
+import json
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from sb3_contrib import MaskablePPO
 
-from experiments.benchmark import BenchmarkResult
+from experiments.benchmark import BenchmarkResult, run_benchmark
 from experiments.results import save_results
 from experiments.scenarios import ScenarioConfig
+from experiments.seed_splits import SCENARIO_SEEDS
 from rl_env.factory_env import FactorySchedulingEnv
 
 
@@ -149,7 +152,7 @@ def evaluate_episode(
 
 def evaluate_model(
     model: MaskablePPO,
-    seeds: list[int],
+    seeds: Sequence[int],
 ) -> list[EvaluationResult]:
     """Evaluate a trained model across multiple random seeds."""
 
@@ -201,7 +204,6 @@ def parse_args():
         "--seeds",
         type=int,
         nargs="+",
-        default=[123, 456, 789, 2026, 1001],
         help="Random seeds used for evaluation.",
     )
 
@@ -215,13 +217,65 @@ def parse_args():
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path(
-            "results/ppo_evaluation/ppo_10x3.csv"
-        ),
         help="Output CSV file.",
     )
 
-    return parser.parse_args()
+    parser.add_argument(
+        "--test-output-dir",
+        type=Path,
+        help="Evaluate a protocol-selected best model on the held-out test set.",
+    )
+
+    args = parser.parse_args()
+    if args.test_output_dir is not None:
+        if args.seeds is not None or args.output is not None:
+            parser.error("--test-output-dir uses fixed seeds and output filenames")
+    else:
+        args.seeds = args.seeds or [123, 456, 789, 2026, 1001]
+        args.output = args.output or Path("results/ppo_evaluation/ppo_10x3.csv")
+    return args
+
+
+def evaluate_protocol_test(model_path: Path, device: str, output_dir: Path):
+    """Write paired held-out results for a completed validation-selected run."""
+
+    manifest_path = model_path.with_name("protocol.json")
+    if model_path.name != "best_model.zip" or not manifest_path.is_file():
+        raise ValueError("Protocol testing requires the run's best_model.zip and protocol.json.")
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    seeds = SCENARIO_SEEDS["test"]
+    if (
+        manifest["best_model"] != model_path.name
+        or not manifest["best_timestep"]
+        or manifest["scenario_seeds"]["test"] != {"start": seeds.start, "stop": seeds.stop}
+    ):
+        raise ValueError("The model manifest does not match the current test protocol.")
+
+    if output_dir.exists():
+        raise FileExistsError(f"Test output directory already exists: {output_dir}")
+
+    config = ScenarioConfig(seed=seeds[0])
+    model = MaskablePPO.load(str(model_path), device=device)
+    results = evaluate_model(model, seeds)
+    baselines = [
+        result
+        for seed in seeds
+        for result in run_benchmark(replace(config, seed=seed))
+    ]
+
+    output_dir.mkdir(parents=True)
+    save_results(config, [result.benchmark for result in results], output_dir / "ppo.csv")
+    save_results(config, baselines, output_dir / "baselines.csv")
+    (output_dir / "test_episodes.json").write_text(
+        json.dumps({
+            "model_path": str(model_path.resolve()),
+            "best_timestep": manifest["best_timestep"],
+            "episodes": [asdict(result) for result in results],
+        }, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    print(f"Held-out test results saved: {output_dir}")
 
 
 def main():
@@ -231,6 +285,10 @@ def main():
         raise FileNotFoundError(
             f"Model not found: {args.model_path}"
         )
+
+    if args.test_output_dir is not None:
+        evaluate_protocol_test(args.model_path, args.device, args.test_output_dir)
+        return
 
     print("=" * 60)
     print("MASKABLE PPO EVALUATION")

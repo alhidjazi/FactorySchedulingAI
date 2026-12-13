@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from experiments.seed_splits import SCENARIO_SEEDS
 from rl_env.factory_env import FactorySchedulingEnv
 
 
@@ -125,6 +126,28 @@ def test_reset_is_deterministic(env):
     )
 
     assert time1 == info2["current_time"]
+
+
+def test_training_resets_sample_only_the_training_pool(env):
+    train_seeds = SCENARIO_SEEDS["train"]
+    model_seed = SCENARIO_SEEDS["test"].start
+
+    training_env = FactorySchedulingEnv(scenario_seed_pool=train_seeds)
+    try:
+        first_obs, first_info = training_env.reset(seed=model_seed)
+        _, second_info = training_env.reset()
+        repeated_obs, repeated_info = training_env.reset(seed=model_seed)
+    finally:
+        training_env.close()
+
+    assert first_info["scenario_seed"] in train_seeds
+    assert second_info["scenario_seed"] in train_seeds
+    assert repeated_info["scenario_seed"] == first_info["scenario_seed"]
+    np.testing.assert_array_equal(repeated_obs, first_obs)
+
+    exact_obs, exact_info = env.reset(seed=first_info["scenario_seed"])
+    assert exact_info["scenario_seed"] == first_info["scenario_seed"]
+    np.testing.assert_array_equal(first_obs, exact_obs)
 
 
 def test_different_seeds_produce_different_scenarios(env):

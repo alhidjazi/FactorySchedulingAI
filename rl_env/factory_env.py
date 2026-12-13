@@ -24,10 +24,14 @@ class FactorySchedulingEnv(gym.Env):
     def __init__(
         self,
         config: ScenarioConfig | None = None,
+        scenario_seed_pool: range | None = None,
     ):
         super().__init__()
 
-        self.config = config or ScenarioConfig()
+        if scenario_seed_pool is not None and not scenario_seed_pool:
+            raise ValueError("The scenario seed pool cannot be empty.")
+
+        self.scenario_seed_pool = scenario_seed_pool
         self._has_reset = False
 
         self.base_config = config or ScenarioConfig()
@@ -116,7 +120,10 @@ class FactorySchedulingEnv(gym.Env):
 
         super().reset(seed=seed)
 
-        if seed is not None:
+        if self.scenario_seed_pool is not None:
+            index = int(self.np_random.integers(len(self.scenario_seed_pool)))
+            episode_seed = self.scenario_seed_pool[index]
+        elif seed is not None:
             episode_seed = seed
         else:
             episode_seed = int(
@@ -152,6 +159,7 @@ class FactorySchedulingEnv(gym.Env):
         info = {
             "current_time": self.engine.current_time,
             "action_mask": self.action_masks(),
+            "scenario_seed": episode_seed,
         }
 
         return observation, info

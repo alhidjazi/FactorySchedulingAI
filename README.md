@@ -433,7 +433,7 @@ The reward is `-(elapsed_time + newly_completed_job_tardiness) / time_scale`. Me
 | 10.3.2 | Data validation and descriptive analysis | Completed |
 | 10.4 | Comparative benchmark module | Completed |
 | 10.4.1 | 23 comparison tests | Completed |
-| 10.5 | Training / validation / test protocol | Next |
+| 10.5 | Training / validation / test protocol | Implemented |
 | 10.6 | Extended multi-seed PPO training | Planned |
 | 10.7 | PPO statistical evaluation | Planned |
 
@@ -663,6 +663,37 @@ Training again may overwrite the existing model; use a separate output directory
 | `relative_performance.csv` | 12 |
 | `paired_comparison.csv` | 12 |
 
+### Phase 10.5 — Training / Validation / Test Protocol
+
+All three splits use the same 10x3 generator settings and disjoint scenario seeds.
+
+| Split | Inclusive scenario seeds | Role |
+|---|---|---|
+| Training | 10000–19999 | Sample one scenario per reset with replacement. The model seed initializes the repeatable sampling sequence. |
+| Validation | 20000–20029 | Evaluate every candidate on the same 30 scenarios using deterministic masked actions. |
+| Test | 30000–30029 | Evaluate the validation-selected checkpoint and FIFO, SPT and EDD on the same 30 held-out scenarios. |
+
+Validation runs after a PPO update at the first rollout boundary at or after an interval, and after the final update. Checkpoint selection minimizes mean total tardiness, then mean makespan. An exact tie keeps the earlier checkpoint. The run directory records the configuration and selection in `protocol.json`, reset seeds in `training_episodes.jsonl`, and per-episode validation results in `validation.jsonl`.
+
+Start each protocol run in a fresh directory.
+
+```bash
+python -m agents.train_maskable_ppo --protocol --seed 42 --device cpu \
+    --total-timesteps 10000 --output-dir models/protocol_seed42_10k
+```
+
+After freezing model and hyperparameter choices using validation results, score the selected run and generate the paired comparison.
+
+```bash
+python -m agents.evaluate_maskable_ppo \
+    --model-path models/protocol_seed42_10k/best_model.zip \
+    --test-output-dir results/protocol_seed42_10k_test
+python -m experiments.compare_schedulers \
+    --baseline results/protocol_seed42_10k_test/baselines.csv \
+    --ppo results/protocol_seed42_10k_test/ppo.csv \
+    --output-dir results/protocol_seed42_10k_test/comparison
+```
+
 ## 9. Development Session — December 12–13, 2026
 
 - Verified saved PPO model, checkpoints and TensorBoard event files.
@@ -683,14 +714,14 @@ Training again may overwrite the existing model; use a separate output directory
 | 8 | Gymnasium environment | Completed |
 | 9 | MaskablePPO training infrastructure | Completed; final training pending |
 | 10.1–10.4.1 | Preliminary PPO evaluation and comparison | Completed |
-| 10.5 | Training / validation / test protocol | Next |
+| 10.5 | Training / validation / test protocol | Implemented |
 | 10.6 | Extended PPO training and convergence analysis | Planned |
 | 10.7 | Statistical evaluation and effect sizes | Planned |
 | 11 | Advanced manufacturing scenarios and robustness | Planned |
 | 12 | Unity visualization | Planned |
 | 13 | Final research documentation | Planned |
 
-Next steps: enforce disjoint scenario seed pools, record episode seeds and configuration, introduce masked validation callbacks and best-model selection, evaluate multiple training seeds and budgets (10k, 50k, 100k), and reserve test scenarios for final evaluation. Add persistent episode diagnostics and a verified dependency lock.
+Phase 10.6 will evaluate multiple model seeds and training budgets (10k, 50k and 100k steps). A verified dependency lock remains planned.
 
 The current model is restricted to 10x3: observation/action dimensions are 109/30, compared with 244/75 for 25x3 and 469/150 for 50x3. Separate models or a redesigned variable-size representation are required. Breakdown support exists in the simulation engine, but breakdown injection, processing uncertainty and sequence-dependent setup experiments are not yet implemented in the current benchmark scenario generator.
 
@@ -753,7 +784,7 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Current Milestone:** Preliminary Multi-Seed PPO Evaluation and Comparative Benchmark Completed (128 tests)
 
-**Next Milestone:** Training / Validation / Test Protocol (Phase 10.5)
+**Next Milestone:** Extended PPO Training and Convergence Analysis (Phase 10.6)
 
 **Research Approach:** Simulation-Based Experimental Research
 

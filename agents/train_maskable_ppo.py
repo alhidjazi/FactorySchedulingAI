@@ -1,5 +1,7 @@
 import argparse
+import json
 import random
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
@@ -7,7 +9,9 @@ import torch
 from sb3_contrib import MaskablePPO
 from stable_baselines3.common.callbacks import CheckpointCallback
 
+from agents.validation_callback import ValidationCallback
 from experiments.scenarios import ScenarioConfig
+from experiments.seed_splits import SCENARIO_SEEDS
 from rl_env.factory_env import FactorySchedulingEnv
 
 
@@ -52,7 +56,25 @@ def parse_args():
         help="Frequency of model checkpoints.",
     )
 
-    return parser.parse_args()
+    parser.add_argument(
+        "--protocol",
+        action="store_true",
+        help="Use fixed scenario splits and select a model on validation.",
+    )
+
+    parser.add_argument(
+        "--validation-interval",
+        type=int,
+        default=5_000,
+        help="Validate after training updates reach this step interval.",
+    )
+
+    args = parser.parse_args()
+    if args.protocol and args.output_dir == parser.get_default("output_dir"):
+        parser.error("--protocol requires a fresh --output-dir")
+    if args.protocol and args.validation_interval <= 0:
+        parser.error("--validation-interval must be positive")
+    return args
 
 
 def resolve_device(requested_device: str) -> str:
@@ -97,10 +119,8 @@ def main():
         seed=args.seed,
     )
 
-    env = FactorySchedulingEnv(config=config)
-
     output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=not args.protocol)
 
     tensorboard_dir = output_dir / "tensorboard"
     checkpoint_dir = output_dir / "checkpoints"
@@ -117,6 +137,26 @@ def main():
         name_prefix=f"maskable_ppo_seed_{args.seed}",
         verbose=1,
     )
+
+    callbacks = [checkpoint_callback]
+    if args.protocol:
+        validation = ValidationCallback(output_dir, args.validation_interval)
+        callbacks.append(validation)
+
+    env = FactorySchedulingEnv(
+        config=config,
+        scenario_seed_pool=SCENARIO_SEEDS["train"] if args.protocol else None,
+    )
+
+    hyperparameters = {
+        "learning_rate": 3e-4,
+        "n_steps": 512,
+        "batch_size": 64,
+        "n_epochs": 10,
+        "gamma": 0.99,
+        "gae_lambda": 0.95,
+        "ent_coef": 0.01,
+    }
 
     try:
         print("=" * 60)
@@ -140,27 +180,42 @@ def main():
         model = MaskablePPO(
             policy="MlpPolicy",
             env=env,
-            learning_rate=3e-4,
-            n_steps=512,
-            batch_size=64,
-            n_epochs=10,
-            gamma=0.99,
-            gae_lambda=0.95,
-            ent_coef=0.01,
             verbose=1,
             seed=args.seed,
             device=device,
             tensorboard_log=str(tensorboard_dir),
+            **hyperparameters,
         )
 
         model.learn(
             total_timesteps=args.total_timesteps,
-            callback=checkpoint_callback,
+            callback=callbacks,
             tb_log_name=f"maskable_ppo_seed_{args.seed}",
             progress_bar=False,
         )
 
         model.save(str(model_path))
+
+        if args.protocol:
+            (output_dir / "protocol.json").write_text(
+                json.dumps({
+                    "scenario": asdict(config),
+                    "model_seed": args.seed,
+                    "device": device,
+                    "requested_timesteps": args.total_timesteps,
+                    "trained_timesteps": model.num_timesteps,
+                    "validation_interval": args.validation_interval,
+                    "hyperparameters": hyperparameters,
+                    "selection_order": ["total_tardiness", "makespan", "timestep"],
+                    "best_timestep": validation.best_timestep,
+                    "best_model": "best_model.zip",
+                    "scenario_seeds": {
+                        split: {"start": seeds.start, "stop": seeds.stop}
+                        for split, seeds in SCENARIO_SEEDS.items()
+                    },
+                }, indent=2) + "\n",
+                encoding="utf-8",
+            )
 
         print()
         print("=" * 60)
