@@ -1,0 +1,763 @@
+{
+  "schema_version": 1,
+  "scenario_id": "baseline_10x3",
+  "condition": "combined",
+  "seed": 43004,
+  "scheduler": "SPT",
+  "duration": 79.4952969930189,
+  "breakdown": {
+    "machine_id": "M3",
+    "breakdown_time": 25.0,
+    "repair_time": 5.0
+  },
+  "outage_activity": "setup",
+  "processing_time_uncertainty": 0.2,
+  "machines": [
+    "M1",
+    "M2",
+    "M3"
+  ],
+  "jobs": [
+    {
+      "job_id": "J1",
+      "family": "F1",
+      "release_time": 2.29,
+      "due_date": 24.79,
+      "operation_count": 3
+    },
+    {
+      "job_id": "J2",
+      "family": "F3",
+      "release_time": 7.91,
+      "due_date": 30.41,
+      "operation_count": 3
+    },
+    {
+      "job_id": "J3",
+      "family": "F2",
+      "release_time": 1.1,
+      "due_date": 26.6,
+      "operation_count": 4
+    },
+    {
+      "job_id": "J4",
+      "family": "F1",
+      "release_time": 19.02,
+      "due_date": 52.02,
+      "operation_count": 4
+    },
+    {
+      "job_id": "J5",
+      "family": "F2",
+      "release_time": 2.88,
+      "due_date": 23.88,
+      "operation_count": 3
+    },
+    {
+      "job_id": "J6",
+      "family": "F2",
+      "release_time": 15.46,
+      "due_date": 39.46,
+      "operation_count": 3
+    },
+    {
+      "job_id": "J7",
+      "family": "F3",
+      "release_time": 14.71,
+      "due_date": 26.71,
+      "operation_count": 2
+    },
+    {
+      "job_id": "J8",
+      "family": "F3",
+      "release_time": 15.81,
+      "due_date": 35.31,
+      "operation_count": 2
+    },
+    {
+      "job_id": "J9",
+      "family": "F3",
+      "release_time": 3.18,
+      "due_date": 22.68,
+      "operation_count": 2
+    },
+    {
+      "job_id": "J10",
+      "family": "F2",
+      "release_time": 3.84,
+      "due_date": 45.84,
+      "operation_count": 4
+    }
+  ],
+  "events": [
+    {
+      "time": 1.1,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J3",
+      "operation_id": "J3_O1"
+    },
+    {
+      "time": 2.29,
+      "event": "operation_started",
+      "machine_id": "M2",
+      "job_id": "J1",
+      "operation_id": "J1_O1"
+    },
+    {
+      "time": 2.88,
+      "event": "operation_started",
+      "machine_id": "M1",
+      "job_id": "J5",
+      "operation_id": "J5_O1"
+    },
+    {
+      "time": 5.135948175740312,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J3",
+      "operation_id": "J3_O1"
+    },
+    {
+      "time": 5.135948175740312,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J3",
+      "operation_id": "J3_O2"
+    },
+    {
+      "time": 9.1310430257737,
+      "event": "operation_completed",
+      "machine_id": "M2",
+      "job_id": "J1",
+      "operation_id": "J1_O1"
+    },
+    {
+      "time": 9.1310430257737,
+      "event": "operation_started",
+      "machine_id": "M2",
+      "job_id": "J1",
+      "operation_id": "J1_O2"
+    },
+    {
+      "time": 9.319738841262877,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J3",
+      "operation_id": "J3_O2"
+    },
+    {
+      "time": 9.319738841262877,
+      "event": "setup_started",
+      "machine_id": "M3",
+      "job_id": "J2",
+      "operation_id": "J2_O1"
+    },
+    {
+      "time": 9.756191394086354,
+      "event": "operation_completed",
+      "machine_id": "M1",
+      "job_id": "J5",
+      "operation_id": "J5_O1"
+    },
+    {
+      "time": 9.756191394086354,
+      "event": "operation_started",
+      "machine_id": "M1",
+      "job_id": "J5",
+      "operation_id": "J5_O2"
+    },
+    {
+      "time": 11.319738841262877,
+      "event": "setup_completed",
+      "machine_id": "M3",
+      "job_id": "J2",
+      "operation_id": "J2_O1"
+    },
+    {
+      "time": 11.319738841262877,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J2",
+      "operation_id": "J2_O1"
+    },
+    {
+      "time": 12.617120422658688,
+      "event": "operation_completed",
+      "machine_id": "M2",
+      "job_id": "J1",
+      "operation_id": "J1_O2"
+    },
+    {
+      "time": 12.617120422658688,
+      "event": "setup_started",
+      "machine_id": "M2",
+      "job_id": "J3",
+      "operation_id": "J3_O3"
+    },
+    {
+      "time": 13.264361147765273,
+      "event": "operation_completed",
+      "machine_id": "M1",
+      "job_id": "J5",
+      "operation_id": "J5_O2"
+    },
+    {
+      "time": 13.264361147765273,
+      "event": "setup_started",
+      "machine_id": "M1",
+      "job_id": "J1",
+      "operation_id": "J1_O3"
+    },
+    {
+      "time": 15.264361147765273,
+      "event": "setup_completed",
+      "machine_id": "M1",
+      "job_id": "J1",
+      "operation_id": "J1_O3"
+    },
+    {
+      "time": 15.264361147765273,
+      "event": "operation_started",
+      "machine_id": "M1",
+      "job_id": "J1",
+      "operation_id": "J1_O3"
+    },
+    {
+      "time": 15.617120422658688,
+      "event": "setup_completed",
+      "machine_id": "M2",
+      "job_id": "J3",
+      "operation_id": "J3_O3"
+    },
+    {
+      "time": 15.617120422658688,
+      "event": "operation_started",
+      "machine_id": "M2",
+      "job_id": "J3",
+      "operation_id": "J3_O3"
+    },
+    {
+      "time": 15.718081827047635,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J2",
+      "operation_id": "J2_O1"
+    },
+    {
+      "time": 15.718081827047635,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J7",
+      "operation_id": "J7_O1"
+    },
+    {
+      "time": 18.72065406557903,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J7",
+      "operation_id": "J7_O1"
+    },
+    {
+      "time": 18.72065406557903,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J7",
+      "operation_id": "J7_O2"
+    },
+    {
+      "time": 18.835078346358316,
+      "event": "operation_completed",
+      "machine_id": "M1",
+      "job_id": "J1",
+      "operation_id": "J1_O3"
+    },
+    {
+      "time": 18.835078346358316,
+      "event": "setup_started",
+      "machine_id": "M1",
+      "job_id": "J5",
+      "operation_id": "J5_O3"
+    },
+    {
+      "time": 19.075966754661316,
+      "event": "operation_completed",
+      "machine_id": "M2",
+      "job_id": "J3",
+      "operation_id": "J3_O3"
+    },
+    {
+      "time": 19.075966754661316,
+      "event": "setup_started",
+      "machine_id": "M2",
+      "job_id": "J9",
+      "operation_id": "J9_O1"
+    },
+    {
+      "time": 20.075966754661316,
+      "event": "setup_completed",
+      "machine_id": "M2",
+      "job_id": "J9",
+      "operation_id": "J9_O1"
+    },
+    {
+      "time": 20.075966754661316,
+      "event": "operation_started",
+      "machine_id": "M2",
+      "job_id": "J9",
+      "operation_id": "J9_O1"
+    },
+    {
+      "time": 21.835078346358316,
+      "event": "setup_completed",
+      "machine_id": "M1",
+      "job_id": "J5",
+      "operation_id": "J5_O3"
+    },
+    {
+      "time": 21.835078346358316,
+      "event": "operation_started",
+      "machine_id": "M1",
+      "job_id": "J5",
+      "operation_id": "J5_O3"
+    },
+    {
+      "time": 24.14010931895482,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J7",
+      "operation_id": "J7_O2"
+    },
+    {
+      "time": 24.14010931895482,
+      "event": "setup_started",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O1"
+    },
+    {
+      "time": 24.73960506887075,
+      "event": "operation_completed",
+      "machine_id": "M2",
+      "job_id": "J9",
+      "operation_id": "J9_O1"
+    },
+    {
+      "time": 24.73960506887075,
+      "event": "setup_started",
+      "machine_id": "M2",
+      "job_id": "J6",
+      "operation_id": "J6_O1"
+    },
+    {
+      "time": 25.0,
+      "event": "machine_breakdown",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O1"
+    },
+    {
+      "time": 25.0,
+      "event": "repair_started",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O1"
+    },
+    {
+      "time": 27.32761479742247,
+      "event": "operation_completed",
+      "machine_id": "M1",
+      "job_id": "J5",
+      "operation_id": "J5_O3"
+    },
+    {
+      "time": 27.32761479742247,
+      "event": "setup_started",
+      "machine_id": "M1",
+      "job_id": "J2",
+      "operation_id": "J2_O2"
+    },
+    {
+      "time": 27.73960506887075,
+      "event": "setup_completed",
+      "machine_id": "M2",
+      "job_id": "J6",
+      "operation_id": "J6_O1"
+    },
+    {
+      "time": 27.73960506887075,
+      "event": "operation_started",
+      "machine_id": "M2",
+      "job_id": "J6",
+      "operation_id": "J6_O1"
+    },
+    {
+      "time": 29.32761479742247,
+      "event": "setup_completed",
+      "machine_id": "M1",
+      "job_id": "J2",
+      "operation_id": "J2_O2"
+    },
+    {
+      "time": 29.32761479742247,
+      "event": "operation_started",
+      "machine_id": "M1",
+      "job_id": "J2",
+      "operation_id": "J2_O2"
+    },
+    {
+      "time": 30.0,
+      "event": "repair_completed",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O1"
+    },
+    {
+      "time": 32.07403714513283,
+      "event": "operation_completed",
+      "machine_id": "M2",
+      "job_id": "J6",
+      "operation_id": "J6_O1"
+    },
+    {
+      "time": 32.07403714513283,
+      "event": "operation_started",
+      "machine_id": "M2",
+      "job_id": "J3",
+      "operation_id": "J3_O4"
+    },
+    {
+      "time": 32.14010931895482,
+      "event": "setup_completed",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O1"
+    },
+    {
+      "time": 32.14010931895482,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O1"
+    },
+    {
+      "time": 36.64835212004962,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O1"
+    },
+    {
+      "time": 36.64835212004962,
+      "event": "setup_started",
+      "machine_id": "M3",
+      "job_id": "J6",
+      "operation_id": "J6_O2"
+    },
+    {
+      "time": 37.28308019778813,
+      "event": "operation_completed",
+      "machine_id": "M2",
+      "job_id": "J3",
+      "operation_id": "J3_O4"
+    },
+    {
+      "time": 37.28308019778813,
+      "event": "setup_started",
+      "machine_id": "M2",
+      "job_id": "J4",
+      "operation_id": "J4_O2"
+    },
+    {
+      "time": 37.46635037339854,
+      "event": "operation_completed",
+      "machine_id": "M1",
+      "job_id": "J2",
+      "operation_id": "J2_O2"
+    },
+    {
+      "time": 37.46635037339854,
+      "event": "operation_started",
+      "machine_id": "M1",
+      "job_id": "J2",
+      "operation_id": "J2_O3"
+    },
+    {
+      "time": 38.28308019778813,
+      "event": "setup_completed",
+      "machine_id": "M2",
+      "job_id": "J4",
+      "operation_id": "J4_O2"
+    },
+    {
+      "time": 38.28308019778813,
+      "event": "operation_started",
+      "machine_id": "M2",
+      "job_id": "J4",
+      "operation_id": "J4_O2"
+    },
+    {
+      "time": 38.64835212004962,
+      "event": "setup_completed",
+      "machine_id": "M3",
+      "job_id": "J6",
+      "operation_id": "J6_O2"
+    },
+    {
+      "time": 38.64835212004962,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J6",
+      "operation_id": "J6_O2"
+    },
+    {
+      "time": 42.471574185906015,
+      "event": "operation_completed",
+      "machine_id": "M1",
+      "job_id": "J2",
+      "operation_id": "J2_O3"
+    },
+    {
+      "time": 42.471574185906015,
+      "event": "operation_started",
+      "machine_id": "M1",
+      "job_id": "J8",
+      "operation_id": "J8_O1"
+    },
+    {
+      "time": 43.39315527077572,
+      "event": "operation_completed",
+      "machine_id": "M2",
+      "job_id": "J4",
+      "operation_id": "J4_O2"
+    },
+    {
+      "time": 43.39315527077572,
+      "event": "setup_started",
+      "machine_id": "M2",
+      "job_id": "J10",
+      "operation_id": "J10_O1"
+    },
+    {
+      "time": 43.40386771928195,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J6",
+      "operation_id": "J6_O2"
+    },
+    {
+      "time": 43.40386771928195,
+      "event": "setup_started",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O3"
+    },
+    {
+      "time": 44.40386771928195,
+      "event": "setup_completed",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O3"
+    },
+    {
+      "time": 44.40386771928195,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O3"
+    },
+    {
+      "time": 46.39315527077572,
+      "event": "setup_completed",
+      "machine_id": "M2",
+      "job_id": "J10",
+      "operation_id": "J10_O1"
+    },
+    {
+      "time": 46.39315527077572,
+      "event": "operation_started",
+      "machine_id": "M2",
+      "job_id": "J10",
+      "operation_id": "J10_O1"
+    },
+    {
+      "time": 48.25772671758749,
+      "event": "operation_completed",
+      "machine_id": "M1",
+      "job_id": "J8",
+      "operation_id": "J8_O1"
+    },
+    {
+      "time": 48.25772671758749,
+      "event": "operation_started",
+      "machine_id": "M1",
+      "job_id": "J8",
+      "operation_id": "J8_O2"
+    },
+    {
+      "time": 49.13033635745606,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O3"
+    },
+    {
+      "time": 49.13033635745606,
+      "event": "setup_started",
+      "machine_id": "M3",
+      "job_id": "J9",
+      "operation_id": "J9_O2"
+    },
+    {
+      "time": 51.13033635745606,
+      "event": "setup_completed",
+      "machine_id": "M3",
+      "job_id": "J9",
+      "operation_id": "J9_O2"
+    },
+    {
+      "time": 51.13033635745606,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J9",
+      "operation_id": "J9_O2"
+    },
+    {
+      "time": 53.28851205809048,
+      "event": "operation_completed",
+      "machine_id": "M2",
+      "job_id": "J10",
+      "operation_id": "J10_O1"
+    },
+    {
+      "time": 53.28851205809048,
+      "event": "operation_started",
+      "machine_id": "M2",
+      "job_id": "J10",
+      "operation_id": "J10_O2"
+    },
+    {
+      "time": 53.77293015770252,
+      "event": "operation_completed",
+      "machine_id": "M1",
+      "job_id": "J8",
+      "operation_id": "J8_O2"
+    },
+    {
+      "time": 53.77293015770252,
+      "event": "setup_started",
+      "machine_id": "M1",
+      "job_id": "J6",
+      "operation_id": "J6_O3"
+    },
+    {
+      "time": 54.77293015770252,
+      "event": "setup_completed",
+      "machine_id": "M1",
+      "job_id": "J6",
+      "operation_id": "J6_O3"
+    },
+    {
+      "time": 54.77293015770252,
+      "event": "operation_started",
+      "machine_id": "M1",
+      "job_id": "J6",
+      "operation_id": "J6_O3"
+    },
+    {
+      "time": 58.441846285984525,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J9",
+      "operation_id": "J9_O2"
+    },
+    {
+      "time": 58.441846285984525,
+      "event": "setup_started",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O4"
+    },
+    {
+      "time": 59.98470783561171,
+      "event": "operation_completed",
+      "machine_id": "M2",
+      "job_id": "J10",
+      "operation_id": "J10_O2"
+    },
+    {
+      "time": 59.98470783561171,
+      "event": "operation_started",
+      "machine_id": "M2",
+      "job_id": "J10",
+      "operation_id": "J10_O3"
+    },
+    {
+      "time": 61.441846285984525,
+      "event": "setup_completed",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O4"
+    },
+    {
+      "time": 61.441846285984525,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O4"
+    },
+    {
+      "time": 67.56367057573033,
+      "event": "operation_completed",
+      "machine_id": "M1",
+      "job_id": "J6",
+      "operation_id": "J6_O3"
+    },
+    {
+      "time": 70.78914672734663,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J4",
+      "operation_id": "J4_O4"
+    },
+    {
+      "time": 73.30279664880088,
+      "event": "operation_completed",
+      "machine_id": "M2",
+      "job_id": "J10",
+      "operation_id": "J10_O3"
+    },
+    {
+      "time": 73.30279664880088,
+      "event": "setup_started",
+      "machine_id": "M3",
+      "job_id": "J10",
+      "operation_id": "J10_O4"
+    },
+    {
+      "time": 75.30279664880088,
+      "event": "setup_completed",
+      "machine_id": "M3",
+      "job_id": "J10",
+      "operation_id": "J10_O4"
+    },
+    {
+      "time": 75.30279664880088,
+      "event": "operation_started",
+      "machine_id": "M3",
+      "job_id": "J10",
+      "operation_id": "J10_O4"
+    },
+    {
+      "time": 79.4952969930189,
+      "event": "operation_completed",
+      "machine_id": "M3",
+      "job_id": "J10",
+      "operation_id": "J10_O4"
+    }
+  ],
+  "makespan": 79.4952969930189,
+  "total_tardiness": 160.94515992089953,
+  "machine_setup_time": 34.0,
+  "setup_count": 16
+}

@@ -1,23 +1,33 @@
 """Masked validation and checkpoint selection for protocol training."""
 
 import json
+from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 from statistics import mean
 
 from stable_baselines3.common.callbacks import BaseCallback
 
-from agents.evaluate_maskable_ppo import evaluate_model
+from agents.evaluate_maskable_ppo import evaluate_episode, evaluate_model
+from experiments.scenarios import ScenarioConfig
 from experiments.seed_splits import SCENARIO_SEEDS
 
 
 class ValidationCallback(BaseCallback):
     """Evaluate trained policies between rollouts and after the last update."""
 
-    def __init__(self, output_dir: Path, interval: int):
+    def __init__(
+        self,
+        output_dir: Path,
+        interval: int,
+        scenarios: Sequence[ScenarioConfig] | None = None,
+    ):
         super().__init__()
         self.output_dir = output_dir
         self.interval = interval
+        if scenarios is not None and not scenarios:
+            raise ValueError("Validation requires at least one scenario.")
+        self.scenarios = tuple(scenarios) if scenarios is not None else None
         self.next_validation = interval
         self.best_score: tuple[float, float] | None = None
         self.best_timestep: int | None = None
@@ -53,7 +63,10 @@ class ValidationCallback(BaseCallback):
             self._validate()
 
     def _validate(self):
-        results = evaluate_model(self.model, SCENARIO_SEEDS["validation"])
+        if self.scenarios is None:
+            results = evaluate_model(self.model, SCENARIO_SEEDS["validation"])
+        else:
+            results = [evaluate_episode(self.model, config) for config in self.scenarios]
         score = (
             mean(result.benchmark.total_tardiness for result in results),
             mean(result.benchmark.makespan for result in results),

@@ -15,6 +15,12 @@ class SchedulingDecision:
     operation_id: str
     machine_id: str
 
+@dataclass(frozen=True)
+class TimedSchedulingDecision:
+    """A scheduling decision with its simulation timestamp."""
+
+    simulation_time: float
+    decision: SchedulingDecision
 
 class BaseScheduler(ABC):
     """Common interface for classical scheduling algorithms."""

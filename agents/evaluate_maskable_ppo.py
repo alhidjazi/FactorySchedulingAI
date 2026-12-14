@@ -1,6 +1,6 @@
 import argparse
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
@@ -10,6 +10,7 @@ from experiments.benchmark import BenchmarkResult, run_benchmark
 from experiments.results import save_results
 from experiments.scenarios import ScenarioConfig
 from experiments.seed_splits import SCENARIO_SEEDS
+from factory_sim.simulation import SimulationEngine
 from rl_env.factory_env import FactorySchedulingEnv
 
 
@@ -27,6 +28,8 @@ class EvaluationResult:
 def evaluate_episode(
     model: MaskablePPO,
     config: ScenarioConfig,
+    *,
+    on_complete: Callable[[BenchmarkResult, SimulationEngine], None] | None = None,
 ) -> EvaluationResult:
     """Evaluate a trained model on one factory scenario."""
 
@@ -137,6 +140,9 @@ def evaluate_episode(
                 metrics["machine_utilization"]
             ),
         )
+
+        if on_complete is not None:
+            on_complete(benchmark, env.engine)
 
         return EvaluationResult(
             benchmark=benchmark,

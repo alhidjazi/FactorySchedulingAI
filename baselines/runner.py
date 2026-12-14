@@ -1,6 +1,9 @@
 import simpy
 
-from baselines.base import BaseScheduler
+from baselines.base import (
+    BaseScheduler,
+    TimedSchedulingDecision,
+)
 from factory_sim.simulation import SimulationEngine
 
 
@@ -23,6 +26,11 @@ class SchedulingRunner:
         self._release_events: dict[str, simpy.Event] = {}
 
         self._started = False
+        self._batch_completed = False
+
+        self._runner_process: simpy.Process | None = None
+
+        self._decision_history: list[TimedSchedulingDecision] = []
 
     def _schedule_release_events(self):
         """Create events for jobs that have not been released yet."""
@@ -99,11 +107,18 @@ class SchedulingRunner:
                 machine_id=decision.machine_id,
             )
 
+            self._decision_history.append(
+                TimedSchedulingDecision(
+                    simulation_time=float(current_time),
+                    decision=decision,
+                )
+            )
+
             self._active_processes[job.job_id] = process
-            
+
             self._active_jobs.add(job.job_id)
             self._active_machines.add(machine.machine_id)
-            
+
             self._job_machines[job.job_id] = machine.machine_id
 
     def _cleanup_completed_processes(self):
@@ -173,6 +188,8 @@ class SchedulingRunner:
                 if not event.processed
             )
 
+            waiting_events.extend(self.engine.pending_outage_restorations)
+
             if not waiting_events:
                 unfinished_jobs = [
                     job.job_id
@@ -188,6 +205,78 @@ class SchedulingRunner:
 
             yield self.engine.env.any_of(waiting_events)
 
+    @property
+    def decision_history(
+        self,
+    ) -> tuple[TimedSchedulingDecision, ...]:
+        """Return an immutable snapshot of scheduling decisions."""
+
+        return tuple(self._decision_history)
+
+    @property
+    def decision_count(self) -> int:
+        """Return the number of dispatched scheduling decisions."""
+
+        return len(self._decision_history)
+
+    @property
+    def is_started(self) -> bool:
+        """Return whether the scheduling runner has started."""
+
+        return self._started
+
+    @property
+    def is_done(self) -> bool:
+        """Return whether scheduling execution has completed."""
+
+        return self._batch_completed or (
+            self._runner_process is not None
+            and self._runner_process.processed
+            and self._runner_process.ok
+        )
+
+    def start(self) -> None:
+        """Initialize incremental scheduling execution."""
+
+        if self._started:
+            raise RuntimeError(
+                "SchedulingRunner can only be started once."
+            )
+
+        self._runner_process = self.engine.env.process(
+            self._run()
+        )
+
+        self._started = True
+
+    def step(self) -> SimulationEngine:
+        """Process the next simulation timestamp."""
+
+        if not self._started:
+            raise RuntimeError(
+                "SchedulingRunner has not been started."
+            )
+
+        if self.is_done:
+            raise RuntimeError(
+                "SchedulingRunner has already completed."
+            )
+
+        env = self.engine.env
+
+        next_time = env.peek()
+
+        if next_time == float("inf"):
+            raise RuntimeError(
+                "Scheduling deadlock detected. "
+                "No pending simulation events."
+            )
+
+        while env.peek() == next_time and not self.is_done:
+            env.step()
+
+        return self.engine
+
     def run(self) -> SimulationEngine:
         """Execute the scheduling simulation until all jobs complete."""
 
@@ -196,9 +285,12 @@ class SchedulingRunner:
                 "SchedulingRunner can only be run once."
             )
 
-        self._started = True
+        self.start()
 
-        runner_process = self.engine.env.process(self._run())
-        self.engine.env.run(until=runner_process)
+        self.engine.env.run(
+            until=self._runner_process
+        )
+
+        self._batch_completed = True
 
         return self.engine

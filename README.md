@@ -1,8 +1,10 @@
 # AI-Based Dynamic Factory Production Scheduling
 
-![Tests](https://img.shields.io/badge/tests-129%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
+![Tests](https://img.shields.io/badge/tests-672%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
 
-**Last verified: December 13, 2026**
+**Last verified: December 14, 2026**
+
+**Current milestone:** Python scheduler backend and controller integration validated (672 tests). **Next:** WebSocket Command Handler. See [Development Update](#development-update--december-14-2026).
 
 ## Research Project
 
@@ -66,6 +68,9 @@ The main objectives of this research are:
 | TensorBoard | Training monitoring |
 | Pytest | Automated testing |
 | Ruff | Code quality and linting |
+| FastAPI / Uvicorn | WebSocket server infrastructure |
+| Pydantic | Bridge schema validation |
+| Unity / C# | Replay visualization and planned live client |
 
 ### Current Development Environment
 
@@ -99,6 +104,9 @@ FactorySchedulingAI/
 │   ├── train_maskable_ppo.py
 │   └── evaluate_maskable_ppo.py
 ├── baselines/                 # FIFO, SPT, EDD and scheduling runner
+├── bridge/                    # Protocol, adapters and controller
+├── scripts/                   # Robustness pilots and replay export
+├── unity-client/              # Unity replay prototype
 ├── configs/
 ├── datasets/
 ├── experiments/
@@ -137,6 +145,7 @@ FactorySchedulingAI/
 │           ├── relative_performance.csv
 │           └── paired_comparison.csv
 ├── run_benchmarks.py
+├── requirements-bridge.txt
 ├── requirements.txt
 └── README.md
 ```
@@ -400,7 +409,7 @@ The environment successfully completed the tested production episode without dea
 
 ### Phase 9: MaskablePPO Agent and GPU Training
 
-**Status: Training infrastructure completed and smoke-tested — final training pending**
+**Status: Training infrastructure and 10k/50k experiments completed — final policy optimization pending**
 
 The training script supports CPU/CUDA selection, random seed initialization, checkpoint callbacks, TensorBoard logging and final model persistence. A short factory-specific training run requested 2,000 timesteps (512-step rollouts imply 2,048 steps under normal completion). The saved model was successfully loaded on CPU with observation shape `(109,)`, action space `Discrete(30)` and `MaskableActorCriticPolicy`.
 
@@ -443,7 +452,9 @@ The reward is `-(elapsed_time + newly_completed_job_tardiness) / time_scale`. Me
 
 ## 6. Testing and Code Quality
 
-**Latest verified: December 13, 2026 — 128 passed in 2.48 seconds.**
+**Latest verified: December 14, 2026 — 672 passed in 9.00 seconds.**
+
+The table below is the historical December 13 checkpoint (128 tests), not the current suite. See the development update for the latest breakdown.
 
 | Test group | Tests |
 |---|---:|
@@ -635,7 +646,7 @@ xychart-beta
 
 ```mermaid
 xychart-beta
-    title "Automated test suite growth"
+    title "Historical test suite growth through preliminary comparison"
     x-axis [Baseline, Gymnasium, Training, Evaluation, Comparison]
     y-axis "Passing tests" 0 --> 140
     bar [76, 87, 94, 105, 128]
@@ -735,22 +746,22 @@ SPT imitation reduced mean total tardiness by 40.1% against FIFO and 37.4% again
 | 1–6 | Environment, domain, simulation, baselines, metrics and benchmarks | Completed |
 | 7 | Baseline statistical analysis and visualization | Implemented; interpretation pending |
 | 8 | Gymnasium environment | Completed |
-| 9 | MaskablePPO training infrastructure | Completed; final training pending |
+| 9 | MaskablePPO training infrastructure | Completed; final policy optimization pending |
 | 10.1–10.4.1 | Preliminary PPO evaluation and comparison | Completed |
 | 10.5 | Training / validation / test protocol | Implemented |
 | 10.6 | Extended multi-seed PPO training and warm-start experiments | Completed for the 10k and 50k budgets |
 | 10.7 | Held-out evaluation and paired statistical analysis | Completed |
-| 11 | Advanced manufacturing scenarios and robustness | Planned |
-| 12 | Unity visualization | Planned |
+| 11 | Advanced manufacturing scenarios and robustness | Implemented and tested; final experimental interpretation pending |
+| 12 | Unity visualization | Replay prototype and Python backend ready; live WebSocket integration pending |
 | 13 | Final research documentation | Planned |
 
 Phase 10.6 evaluated the 10k and 50k training budgets across multiple model seeds. SPT initialization substantially reduced validation tardiness relative to random initialization. Phase 10.7 used the imitation checkpoint for each model seed. A verified dependency lock remains planned.
 
-The current model is restricted to 10x3: observation/action dimensions are 109/30, compared with 244/75 for 25x3 and 469/150 for 50x3. Separate models or a redesigned variable-size representation are required. Breakdown support exists in the simulation engine, but breakdown injection, processing uncertainty and sequence-dependent setup experiments are not yet implemented in the current benchmark scenario generator.
+The current model is restricted to 10x3: observation/action dimensions are 109/30, compared with 244/75 for 25x3 and 469/150 for 50x3. Separate models or a redesigned variable-size representation are required. Breakdown injection, processing uncertainty and sequence-dependent setup are now implemented and tested. Final robustness experiment interpretation remains pending.
 
 ## 11. Future Unity-Based Factory Visualization
 
-**Status: Planned — Not Yet Integrated**
+**Status: Replay prototype available — live integration pending**
 
 After validating the SimPy simulation and reinforcement learning research pipeline, Unity will be introduced as a visual factory simulation layer.
 
@@ -771,7 +782,7 @@ The research simulation engine will remain the primary source of scheduling logi
 
 Unity will initially serve as a visualization and interactive simulation layer rather than replacing the SimPy research environment.
 
-The integration architecture and communication mechanism between Python and Unity will be developed in a later phase.
+The Python Bridge architecture and preliminary WebSocket infrastructure are implemented; live controller routing and Unity communication remain pending.
 
 ## 12. Research Methodology
 
@@ -805,9 +816,9 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Research Project:** AI-Based Dynamic Factory Production Scheduling Using Reinforcement Learning
 
-**Current Milestone** — Held-out evaluation and paired statistical analysis completed (Phase 10.7)
+**Current Milestone** — Controller and real adapter integration validated
 
-**Next Milestone** — Advanced manufacturing scenarios and robustness (Phase 11)
+**Next Milestone** — WebSocket Command Handler
 
 **Research Approach:** Simulation-Based Experimental Research
 
@@ -817,4 +828,718 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Simulation Framework:** SimPy
 
-**Future Visualization Platform:** Unity
+**Visualization Platform:** Unity (replay prototype; live mode pending)
+---
+
+# Development Update — December 14, 2026
+
+## Current Project Status
+
+FactorySchedulingAI has reached a major development milestone:
+the Python scheduling backend, reinforcement learning inference
+layer, incremental simulation mechanism, and simulation lifecycle
+controller have been implemented and validated.
+
+The project is transitioning from offline experimental evaluation
+towards interactive, real-time factory simulation using Unity.
+
+| Indicator | Current Status |
+|---|---:|
+| Automated tests | 672 passed |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+| Ruff violations | 0 |
+| Compilation errors | 0 |
+| Broken dependencies in active environment | 0 |
+| Supported scheduling algorithms | 4 |
+| Concrete scheduler adapters | 2 |
+| Discovered trained PPO checkpoints | 5 |
+| Full test suite execution time | 9.00 seconds |
+
+## 1. Factory Simulation Robustness
+
+The discrete-event simulation engine has been extended to
+support more realistic industrial production conditions.
+
+Implemented capabilities:
+
+- Machine breakdown and repair events.
+- Processing time uncertainty.
+- Sequence-dependent setup times.
+- Product family-based setup configurations.
+- Combined robustness scenarios.
+- Scaled factory configurations.
+- Machine availability and reservation management.
+- Scheduling deadlock detection.
+- Reproducible scenario generation using random seeds.
+
+These extensions provide a foundation for evaluating scheduling
+algorithms under dynamic and uncertain production conditions.
+
+The robustness experiment scripts are available under `scripts/`,
+including the Phase 11.1–11.5 pilot experiments, paired pilot
+evaluation, training utilities, and pilot audit utilities.
+
+## 2. Incremental Scheduling Runner
+
+The original batch-oriented SchedulingRunner has been extended
+to support incremental simulation execution.
+
+Supported execution modes:
+
+| Method | Description |
+|---|---|
+| `run()` | Execute the complete simulation in batch mode |
+| `start()` | Initialize incremental execution |
+| `step()` | Process the next simulation timestamp |
+| `is_started` | Report whether execution has started |
+| `is_done` | Report successful simulation completion |
+
+Events occurring at the same simulation timestamp are processed
+together until the scheduling process completes.
+
+The existing batch execution API remains backward compatible.
+
+### Batch and Incremental Equivalence
+
+Equivalence testing was performed using FIFO, SPT, and EDD
+under multiple scenario configurations and random seeds.
+
+Validated scenarios:
+
+- Standard factory scenario.
+- Machine breakdown.
+- Processing time uncertainty.
+- Sequence-dependent setup.
+- Combined robustness.
+- Scaled 20-job, 5-machine scenario.
+- Scaled combined robustness scenario.
+
+The robustness equivalence suite includes 54 scheduler, seed, and scenario combinations, in addition to the standard scenario tests.
+
+The following outputs were identical between batch and
+incremental execution in the tested configurations:
+
+- Simulation completion time.
+- Simulation event logs.
+- Makespan.
+- Mean flow time.
+- Total tardiness.
+- Mean tardiness.
+- Machine utilization.
+- Job completion times.
+
+This validation supports the consistency of the incremental
+execution mechanism with the existing experimental pipeline.
+
+## 3. Scheduling Decision Tracking
+
+An independent scheduling decision history has been implemented.
+
+Each recorded decision contains:
+
+- Simulation timestamp.
+- Job identifier.
+- Operation identifier.
+- Machine identifier.
+
+The TimedSchedulingDecision data model is immutable.
+
+The SchedulingRunner exposes:
+
+- `decision_history`
+- `decision_count`
+
+Decision records are maintained separately from simulation
+event logs to preserve the existing event structure.
+
+Validated properties include immutability, timestamp ordering,
+snapshot isolation, operation-event consistency, and batch
+versus incremental decision equivalence.
+
+## 4. Incremental Deadlock Validation
+
+Dedicated tests verify that infeasible scheduling scenarios
+produce an appropriate runtime error.
+
+The validation covers:
+
+- Immediate scheduling deadlocks.
+- Deadlocks after delayed job release.
+- Failed simulations not being marked as completed.
+- Absence of operation events for infeasible operations.
+
+The dedicated deadlock test suite contains four tests.
+
+## 5. Python-Unity Bridge Architecture
+
+A dedicated bridge package has been introduced to separate
+simulation execution from visualization and communication.
+
+```text
+bridge/
+├── __init__.py
+├── schemas.py
+├── protocol.py
+├── model_registry.py
+├── scenario_factory.py
+├── simulation_controller.py
+├── server.py
+└── adapters/
+    ├── __init__.py
+    ├── base.py
+    ├── baseline.py
+    ├── ppo.py
+    └── factory.py
+```
+
+The bridge architecture uses:
+
+- Pydantic data validation.
+- Versioned JSON communication protocol.
+- FastAPI WebSocket infrastructure.
+- Dependency injection.
+- Scheduler Adapter Pattern.
+- Factory Pattern.
+- Independent simulation session state.
+- Shared PPO model registry and model caching.
+
+The communication protocol is currently version 1.0.
+
+## 6. Baseline Scheduler Adapter
+
+The BaselineAdapter provides a unified incremental execution
+interface for classical scheduling algorithms.
+
+Supported algorithms:
+
+- FIFO — First In, First Out.
+- SPT — Shortest Processing Time.
+- EDD — Earliest Due Date.
+
+Implemented capabilities:
+
+- Scenario initialization.
+- Incremental scheduling execution.
+- Scheduling decision streaming.
+- Simulation event streaming.
+- Event and decision cursor management.
+- Final KPI calculation.
+- Configuration isolation.
+- JSON serialization.
+- Resource lifecycle management.
+
+All 52 dedicated BaselineAdapter tests passed.
+
+Eighteen batch-versus-adapter equivalence configurations
+were validated using three algorithms, three random seeds,
+and two scenario types.
+
+## 7. MaskablePPO Adapter
+
+The PPOAdapter integrates previously trained MaskablePPO
+policies into the incremental simulation architecture.
+
+The existing Gymnasium environment, reward function,
+action masking mechanism, and trained checkpoints are reused.
+
+Implemented capabilities:
+
+- Model loading through ModelRegistry.
+- CPU-based deterministic inference.
+- Environment initialization and reset.
+- Observation tracking.
+- Action mask extraction and validation.
+- Action decoding.
+- Job, operation, and machine identification.
+- Step reward tracking.
+- Cumulative reward tracking.
+- Simulation event streaming.
+- Episode termination handling.
+- Final KPI extraction.
+- Invalid action rejection.
+- Inference failure handling.
+- Resource cleanup.
+
+The current trained models use:
+
+| Parameter | Value |
+|---|---:|
+| Jobs | 10 |
+| Machines | 3 |
+| Observation dimensions | 109 |
+| Discrete actions | 30 |
+
+The existing trained models are limited to their compatible
+observation and action space configurations.
+
+Scaled baseline scenarios are supported independently of
+these PPO model dimensions.
+
+### PPO Model Registry
+
+The following model identifiers are available in the
+development environment:
+
+| Model ID | Training protocol |
+|---|---|
+| protocol_seed42_10k | 10k |
+| protocol_seed42_50k | 50k |
+| protocol_seed43_50k | 50k |
+| protocol_seed44_50k | 50k |
+| protocol_smoke_seed42 | Smoke training |
+
+Model checkpoints are loaded lazily and cached by the registry.
+
+Model files are excluded from Git by design.
+
+## 8. Real Model Evaluation Equivalence
+
+The PPOAdapter was validated against the existing academic
+evaluation pipeline using real trained MaskablePPO models.
+
+Experiment matrix:
+
+- Three trained PPO checkpoints.
+- Scenario seeds: 42, 123, and 2026.
+- Standard and combined robustness scenarios.
+- Deterministic CPU inference.
+
+Total real-model equivalence tests: 18.
+
+All 18 tests passed without skips in the local development
+environment.
+
+Validated equivalence properties:
+
+- Episode reward.
+- Episode length.
+- Action sequence.
+- Simulation completion time.
+- Simulation event log.
+- Final performance metrics.
+- Action mask validity.
+- Successful job completion.
+
+An additional 45 PPOAdapter tests passed, including six
+mock-policy evaluation equivalence configurations.
+
+These results demonstrate execution consistency under the
+tested configurations. They do not establish that PPO
+outperforms classical scheduling algorithms.
+
+## 9. Scheduler Adapter Factory
+
+The SchedulerAdapterFactory provides a common construction
+interface for all supported scheduling algorithms.
+
+```text
+SchedulerAdapterFactory
+├── BaselineAdapter
+│   ├── FIFO
+│   ├── SPT
+│   └── EDD
+└── PPOAdapter
+    └── MaskablePPO
+```
+
+Implemented features:
+
+- Scheduler-specific adapter selection.
+- Shared ModelRegistry dependency.
+- Lazy initialization.
+- Independent adapter instances.
+- Configuration forwarding.
+- Resource isolation.
+- Callable factory interface.
+- Unsupported scheduler rejection.
+
+All 29 dedicated factory tests passed.
+
+All four algorithms were also executed successfully through
+the factory using real simulation environments.
+
+## 10. Simulation Controller
+
+The SimulationController provides a common lifecycle
+management interface for all scheduling algorithms.
+
+Supported operations:
+
+- Configure.
+- Start.
+- Pause.
+- Resume.
+- Manual step.
+- Automatic tick.
+- Stop.
+- Reset.
+- Set simulation speed.
+- Retrieve simulation state.
+- Close simulation resources.
+
+Supported simulation states:
+
+```text
+IDLE
+CONFIGURED
+RUNNING
+PAUSED
+COMPLETED
+STOPPED
+ERROR
+```
+
+The controller maintains simulation time, run identifiers,
+step counters, decision counters, configuration, error
+information, and final performance metrics.
+
+Simulation speed configuration is implemented. Actual
+wall-clock pacing will be introduced by the asynchronous
+WebSocket simulation loop.
+
+### Controller Integration Validation
+
+All four scheduling algorithms were executed through the
+real SimulationController and SchedulerAdapterFactory.
+
+Validated capabilities:
+
+- Simulation initialization and completion.
+- Pause and resume behavior.
+- Manual stepping.
+- Stop and reset behavior.
+- Speed configuration.
+- State serialization.
+- Event and decision streaming.
+- Controller-versus-adapter equivalence.
+- Independent simulation sessions.
+- Model cache reuse.
+- Model loading failure recovery.
+- Scheduler reconfiguration.
+- Scaled baseline robustness scenarios.
+
+Test results:
+
+- Simulation Controller unit tests: 39 passed.
+- Real Controller integration tests: 56 passed.
+- Controller-versus-adapter equivalence: 8 passed.
+
+## 11. Integrated Scheduler Smoke Test Results
+
+Scenario configuration:
+
+- 10 jobs.
+- 3 machines.
+- Scenario seed 42.
+- Standard production scenario.
+- PPO checkpoint: protocol_seed42_50k.
+
+| Metric | FIFO | SPT | EDD | MaskablePPO |
+|---|---:|---:|---:|---:|
+| Makespan | 87.98 | 76.25 | 82.98 | 97.25 |
+| Mean flow time | 46.463 | 35.863 | 37.687 | 49.565 |
+| Total tardiness | 227.63 | 121.63 | 141.14 | 260.36 |
+| Mean tardiness | 22.763 | 12.163 | 14.114 | 26.036 |
+| Machine utilization (%) | 89.41 | 80.00 | 83.96 | 81.92 |
+| Adapter steps | 43 | 43 | 43 | 32 |
+| Scheduling decisions | 32 | 32 | 32 | 32 |
+| Simulation events | 64 | 64 | 64 | 64 |
+
+All four schedulers completed the simulation successfully.
+
+SPT achieved the lowest makespan and total tardiness in this
+specific smoke test.
+
+These results are integration validation results, not a
+replacement for the held-out multi-seed experimental
+evaluation protocol.
+
+Adapter step counts are not directly comparable performance
+metrics because baseline and PPO adapters use different
+execution granularities.
+
+## 12. Unity Replay Prototype
+
+An initial Unity replay client is available under
+`unity-client/`.
+
+```text
+unity-client/
+├── Assets/
+│   ├── Editor/
+│   │   └── ReplayBuild.cs
+│   ├── Resources/
+│   │   ├── CombinedReplay.json
+│   │   └── ReplaySurface.shader
+│   ├── Scenes/
+│   │   └── FactoryReplay.unity
+│   └── Scripts/
+│       ├── FactoryReplayView.cs
+│       └── ReplayTimeline.cs
+├── Packages/
+├── ProjectSettings/
+└── README.md
+```
+
+The existing prototype is designed for replaying previously
+generated simulation data.
+
+The replay export utility is located at:
+
+```text
+scripts/export_unity_replay.py
+```
+
+The replay implementation will be preserved while introducing
+a separate live simulation mode.
+
+Real-time Python-to-Unity communication has not yet been
+completed.
+
+## 13. Target System Architecture
+
+```mermaid
+flowchart TD
+    U[Unity 3D Client]
+    W[FastAPI WebSocket Server]
+    C[Simulation Controller]
+    F[Scheduler Adapter Factory]
+    B[Baseline Adapter]
+    P[PPO Adapter]
+    R[Incremental Scheduling Runner]
+    E[Gymnasium Environment]
+    M[Model Registry]
+    S[Factory Simulation Engine]
+
+    U -.-> W
+    W -.-> C
+    C --> F
+    F --> B
+    F --> P
+    B --> R
+    P --> E
+    M --> P
+    R --> S
+    E --> S
+```
+
+Dotted links indicate pending live integration.
+
+The Python scheduler backend and controller integration have
+been validated.
+
+The WebSocket server currently provides preliminary protocol
+and connection infrastructure. Full controller command
+routing and automatic event streaming remain pending.
+
+## 14. Automated Testing Progress
+
+| Development milestone | Passing tests |
+|---|---:|
+| Initial reference checkpoint | 270 |
+| Simulation Controller | 309 |
+| Incremental Runner | 355 |
+| Robustness Equivalence | 436 |
+| Scheduling Decision Tracking | 468 |
+| Incremental Deadlock Validation | 472 |
+| Baseline Adapter | 524 |
+| MaskablePPO Adapter | 569 |
+| Real Model Equivalence | 587 |
+| Scheduler Adapter Factory | 616 |
+| Controller Integration | 672 |
+
+Total increase: 402 passing tests.
+
+Relative increase: 148.89%.
+
+```mermaid
+xychart-beta
+    title "Automated Test Suite Growth"
+    x-axis ["Initial", "Controller", "Runner", "Robustness", "Decisions", "Deadlock", "Baseline", "PPO", "Models", "Factory", "Integration"]
+    y-axis "Passing Tests" 0 --> 700
+    line [270, 309, 355, 436, 468, 472, 524, 569, 587, 616, 672]
+```
+
+## 15. Development Environment
+
+The current development environment includes:
+
+- Linux.
+- Python 3.11.9.
+- NVIDIA GeForce GTX 1050 Ti.
+- PyTorch with CUDA 12.6 support.
+- Gymnasium.
+- Stable-Baselines3.
+- SB3-Contrib.
+- MaskablePPO.
+- SimPy.
+- FastAPI.
+- Pydantic.
+- Uvicorn.
+- Pytest.
+- Ruff.
+- Unity.
+
+The active Python virtual environment is:
+
+```bash
+source .venv-cuda-test/bin/activate
+```
+
+PPO adapter integration tests use CPU inference.
+
+Additional bridge dependencies are recorded in:
+
+```text
+requirements-bridge.txt
+```
+
+To install bridge dependencies into an existing compatible
+Python environment:
+
+```bash
+python -m pip install -r requirements-bridge.txt
+```
+
+The existing CUDA-compatible environment should be preserved.
+A fully reproducible clean-environment installation has not
+yet been independently validated.
+
+## 16. Quality Assurance
+
+Run the complete automated test suite:
+
+```bash
+python -m pytest -q --tb=short -rs
+```
+
+Run static analysis:
+
+```bash
+ruff check .
+```
+
+Run compilation checks:
+
+```bash
+python -m compileall -q \
+    factory_sim/ baselines/ bridge/ \
+    rl_env/ agents/ experiments/ tests/
+```
+
+Check installed dependency consistency:
+
+```bash
+python -m pip check
+```
+
+Check Git whitespace consistency:
+
+```bash
+git diff --check
+```
+
+Latest validated result:
+
+```text
+672 passed in 9.00s
+All checks passed!
+No broken requirements found.
+```
+
+Real-model tests require locally available trained
+checkpoints. Tests may be skipped when those checkpoints
+are unavailable.
+
+## 17. Project Roadmap
+
+### Completed Milestones
+
+- [x] Factory Simulation Engine.
+- [x] FIFO, SPT, and EDD scheduling algorithms.
+- [x] Benchmark and statistical analysis.
+- [x] Gymnasium RL environment.
+- [x] MaskablePPO training and evaluation.
+- [x] Industrial robustness scenarios.
+- [x] Bridge schemas and communication protocol.
+- [x] Model Registry and Scenario Factory.
+- [x] Simulation Controller.
+- [x] Incremental Scheduling Runner.
+- [x] Scheduling Decision Tracking.
+- [x] Baseline Adapter.
+- [x] MaskablePPO Adapter.
+- [x] Real Model Evaluation Equivalence.
+- [x] Scheduler Adapter Factory.
+- [x] Controller and Real Adapter Integration.
+
+### Remaining Milestones
+
+- [ ] WebSocket Command Handler.
+- [ ] Asynchronous Simulation Loop.
+- [ ] Real-Time Event Streaming.
+- [ ] WebSocket Integration Tests.
+- [ ] Unity C# WebSocket Client.
+- [ ] Unity Live Factory Simulation.
+- [ ] Unity UI and AI Dashboard.
+- [ ] End-to-End Integration Testing.
+- [ ] Final Experiments and Documentation.
+
+Roadmap completion: 16 of 25 milestones (64%).
+
+This percentage represents milestone count, not an estimate
+of remaining development effort.
+
+## 18. Next Development Phase
+
+The next development session will focus on connecting the
+existing FastAPI WebSocket server to the SimulationController.
+
+Planned tasks:
+
+1. Replace temporary WebSocket session state with the real
+   SimulationController.
+2. Inject SchedulerAdapterFactory and ModelRegistry.
+3. Implement start, pause, resume, step, and stop commands.
+4. Integrate configure, reset, get_state, and set_speed.
+5. Implement structured error responses.
+6. Preserve request ID and protocol version handling.
+7. Implement an asynchronous simulation execution loop.
+8. Apply real-time simulation speed control.
+9. Stream scheduling decisions and machine events.
+10. Stream simulation state and final KPI updates.
+11. Implement connection cleanup and session isolation.
+12. Validate the complete WebSocket communication pipeline.
+13. Connect the Unity C# client.
+
+## 19. Known Limitations and Future Validation
+
+The following areas require further implementation or testing:
+
+- Actual wall-clock simulation speed control.
+- Concurrent PPO inference safety.
+- WebSocket message ordering and backpressure.
+- WebSocket disconnect and reconnection handling.
+- PPO truncation edge cases.
+- Environment reset failure cleanup.
+- Live Unity animation synchronization.
+- Real-time factory visualization.
+- PPO generalization to larger observation and action spaces.
+- Clean-environment dependency reproducibility.
+- Final held-out experimental validation.
+
+The existing test results establish correctness for the
+tested configurations, not unrestricted production readiness.
+
+## 20. Development Checkpoint
+
+Date: December 14, 2026.
+
+Status: Python scheduler backend and controller integration
+validated.
+
+Next milestone: WebSocket Command Handler.
+
+The current development checkpoint preserves the existing
+academic evaluation pipeline while introducing the foundation
+for real-time interactive factory simulation.

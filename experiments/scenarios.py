@@ -6,6 +6,38 @@ from factory_sim.factory import Factory
 from factory_sim.job import Job
 from factory_sim.machine import Machine
 from factory_sim.operation import Operation
+from factory_sim.simulation import SimulationEngine
+
+
+@dataclass(frozen=True)
+class MachineBreakdown:
+    """A planned outage. A missing machine ID selects one from the scenario seed."""
+
+    machine_id: str | None
+    breakdown_time: float
+    repair_time: float
+
+    def __post_init__(self):
+        if not isfinite(self.breakdown_time) or self.breakdown_time < 0:
+            raise ValueError("Breakdown time must be finite and non-negative.")
+        if not isfinite(self.repair_time) or self.repair_time <= 0:
+            raise ValueError("Repair time must be finite and positive.")
+
+
+@dataclass(frozen=True)
+class SequenceDependentSetup:
+    family_count: int = 3
+    time_scale: float = 1.0
+
+    def __post_init__(self):
+        if type(self.family_count) is not int or self.family_count < 2:
+            raise ValueError("Setup family_count must be an integer of at least 2.")
+        if not isfinite(self.time_scale) or self.time_scale < 0:
+            raise ValueError("Setup time_scale must be finite and non-negative.")
+
+    @property
+    def families(self) -> tuple[str, ...]:
+        return tuple(f"F{i + 1}" for i in range(self.family_count))
 
 
 @dataclass(frozen=True)
@@ -24,6 +56,9 @@ class ScenarioConfig:
     due_date_factor: float = 1.5
 
     seed: int = 42
+    breakdown: MachineBreakdown | None = None
+    processing_time_uncertainty: float = 0.0
+    setup: SequenceDependentSetup | None = None
 
     def __post_init__(self):
         if not self.scenario_id.strip():
@@ -34,6 +69,13 @@ class ScenarioConfig:
 
         if self.machine_count < 1:
             raise ValueError("machine_count must be at least 1.")
+
+        if (
+            self.breakdown is not None
+            and self.breakdown.machine_id is not None
+            and self.breakdown.machine_id not in {f"M{i + 1}" for i in range(self.machine_count)}
+        ):
+            raise ValueError("Breakdown machine must belong to the scenario.")
 
         if self.min_operations < 1:
             raise ValueError("min_operations must be at least 1.")
@@ -53,6 +95,9 @@ class ScenarioConfig:
                 "max_processing_time cannot be less than "
                 "min_processing_time."
             )
+
+        if not 0 <= self.processing_time_uncertainty < 1:
+            raise ValueError("processing_time_uncertainty must be in [0, 1).")
 
         if (
             not isfinite(self.max_release_time)
@@ -75,6 +120,8 @@ def build_factory(config: ScenarioConfig) -> Factory:
     """Build a reproducible factory from a scenario configuration."""
 
     rng = random.Random(config.seed)
+    family_rng = random.Random(f"setup-families:{config.seed}")
+    families = config.setup.families if config.setup else ("default",)
 
     factory = Factory(factory_id=config.scenario_id)
 
@@ -88,6 +135,7 @@ def build_factory(config: ScenarioConfig) -> Factory:
 
     for job_index in range(config.job_count):
         job_id = f"J{job_index + 1}"
+        setup_family = family_rng.choice(families)
 
         release_time = round(
             rng.uniform(0, config.max_release_time),
@@ -125,6 +173,7 @@ def build_factory(config: ScenarioConfig) -> Factory:
                 Operation(
                     operation_id=operation_id,
                     processing_times=processing_times,
+                    setup_family=setup_family,
                 )
             )
 
@@ -144,3 +193,49 @@ def build_factory(config: ScenarioConfig) -> Factory:
         )
 
     return factory
+
+
+def build_simulation(config: ScenarioConfig) -> SimulationEngine:
+    """Build the factory and sample any disruptions before dispatch begins."""
+    factory = build_factory(config)
+    processing_time_factors = {}
+    if config.processing_time_uncertainty:
+        rng = random.Random(f"processing-time-uncertainty:{config.seed}")
+        processing_time_factors = {
+            operation.operation_id: 1
+            + config.processing_time_uncertainty * rng.uniform(-1.0, 1.0)
+            for job in factory.jobs.values()
+            for operation in job.operations
+        }
+    setup_times = {}
+    if config.setup:
+        rng = random.Random(f"setup-transitions:{config.seed}")
+        families = config.setup.families
+        setup_times = {
+            (machine_id, previous, next_family): config.setup.time_scale * rng.randint(1, 3)
+            for machine_id in factory.machines
+            for previous in families
+            for next_family in families
+            if previous != next_family
+        }
+    engine = SimulationEngine(
+        factory,
+        processing_time_factors=processing_time_factors,
+        setup_times=setup_times,
+    )
+    if config.breakdown is not None:
+        breakdown = config.breakdown
+        machine_id = breakdown.machine_id
+        if machine_id is None:
+            rng = random.Random(f"breakdown-machine:{config.seed}")
+            machine_id = rng.choice(tuple(factory.machines))
+        engine.schedule_breakdown(
+            machine_id,
+            breakdown.breakdown_time,
+            breakdown.repair_time,
+            fixed_outage=True,
+        )
+        # Apply time-zero outages before a scheduler can dispatch work.
+        while engine.env.peek() == 0:
+            engine.env.step()
+    return engine

@@ -41,6 +41,12 @@ class Machine:
                 raise ValueError(f"{name} must be non-negative.")
 
     def start_operation(self, job_id: str, operation_id: str):
+        self._start_work(job_id, operation_id, MachineStatus.BUSY)
+
+    def start_setup(self, job_id: str, operation_id: str):
+        self._start_work(job_id, operation_id, MachineStatus.SETUP)
+
+    def _start_work(self, job_id: str, operation_id: str, status: MachineStatus):
         if not self.is_available:
             raise RuntimeError(
                 f"Machine {self.machine_id} is not available."
@@ -49,7 +55,7 @@ class Machine:
         if not job_id.strip() or not operation_id.strip():
             raise ValueError("Job and operation IDs cannot be empty.")
 
-        self.status = MachineStatus.BUSY
+        self.status = status
         self.current_job_id = job_id
         self.current_operation_id = operation_id
 
@@ -61,6 +67,19 @@ class Machine:
             raise ValueError("Processing time must be positive.")
 
         self.total_busy_time += processing_time
+        self._finish_work()
+
+    def finish_setup(self, setup_time: float):
+        if self.status != MachineStatus.SETUP:
+            raise RuntimeError("Machine is not in setup.")
+
+        if not isfinite(setup_time) or setup_time <= 0:
+            raise ValueError("Setup time must be positive.")
+
+        self.total_setup_time += setup_time
+        self._finish_work()
+
+    def _finish_work(self):
         self.current_job_id = None
         self.current_operation_id = None
         self.status = MachineStatus.IDLE
@@ -69,6 +88,7 @@ class Machine:
         if self.status not in (
             MachineStatus.IDLE,
             MachineStatus.BUSY,
+            MachineStatus.SETUP,
         ):
             raise RuntimeError("Machine cannot enter DOWN state.")
 

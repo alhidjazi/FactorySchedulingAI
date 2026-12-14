@@ -5,7 +5,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from experiments.scenarios import ScenarioConfig, build_factory
+from experiments.scenarios import ScenarioConfig, build_simulation
 from factory_sim.enums import MachineStatus
 from factory_sim.metrics import SimulationMetrics
 from factory_sim.simulation import SimulationEngine
@@ -139,9 +139,7 @@ class FactorySchedulingEnv(gym.Env):
 
         self._has_reset = True
 
-        factory = build_factory(episode_config)
-
-        self.engine = SimulationEngine(factory)
+        self.engine = build_simulation(episode_config)
 
         self._active_jobs = set()
         self._active_machines = set()

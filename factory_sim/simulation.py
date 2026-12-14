@@ -1,15 +1,34 @@
+from collections.abc import Mapping
 from math import isfinite
 
 import simpy
 
 from factory_sim.enums import MachineStatus
 from factory_sim.factory import Factory
+from factory_sim.machine import Machine
+from factory_sim.operation import Operation
 
 
 class SimulationEngine:
-    def __init__(self, factory: Factory):
+    def __init__(
+        self,
+        factory: Factory,
+        *,
+        processing_time_factors: Mapping[str, float] | None = None,
+        setup_times: Mapping[tuple[str, str, str], float] | None = None,
+    ):
         self.factory = factory
         self.env = simpy.Environment()
+        self._processing_time_factors = dict(processing_time_factors or {})
+        if any(
+            not isfinite(factor) or factor <= 0
+            for factor in self._processing_time_factors.values()
+        ):
+            raise ValueError("Processing time factors must be finite and positive.")
+
+        self._setup_times = dict(setup_times or {})
+        if any(not isfinite(duration) or duration < 0 for duration in self._setup_times.values()):
+            raise ValueError("Setup times must be finite and non-negative.")
 
         self.event_log: list[dict[str, str | float]] = []
 
@@ -18,10 +37,30 @@ class SimulationEngine:
 
         self._breakdown_events: dict[str, simpy.Event] = {}
         self._scheduled_breakdowns: set[str] = set()
+        self._outage_restorations: dict[str, simpy.Event] = {}
 
     @property
     def current_time(self) -> float:
         return self.env.now
+
+    def get_realized_processing_time(
+        self, operation: Operation, machine_id: str
+    ) -> float:
+        """Return the duration used by the simulator for this assignment."""
+        nominal = operation.get_processing_time(machine_id)
+        return nominal * self._processing_time_factors.get(operation.operation_id, 1)
+
+    def get_setup_time(
+        self, machine_id: str, previous_family: str | None, next_family: str
+    ) -> float:
+        """Return the setup duration for a directed family transition."""
+        if previous_family is None or previous_family == next_family:
+            return 0.0
+        return self._setup_times.get((machine_id, previous_family, next_family), 0.0)
+
+    @property
+    def pending_outage_restorations(self) -> tuple[simpy.Event, ...]:
+        return tuple(self._outage_restorations.values())
 
     def _record_event(
         self,
@@ -45,8 +84,10 @@ class SimulationEngine:
         machine_id: str,
         breakdown_time: float,
         repair_time: float,
+        *,
+        fixed_outage: bool = False,
     ):
-        """Schedule one deterministic breakdown at an absolute time."""
+        """Schedule a breakdown, optionally applying it to idle machines too."""
         machine = self.factory.get_machine(machine_id)
 
         if not isfinite(breakdown_time):
@@ -69,6 +110,8 @@ class SimulationEngine:
         self._scheduled_breakdowns.add(machine_id)
         breakdown_event = self.env.event()
         self._breakdown_events[machine_id] = breakdown_event
+        if fixed_outage:
+            self._outage_restorations[machine_id] = self.env.event()
 
         return self.env.process(
             self._trigger_breakdown(
@@ -94,12 +137,40 @@ class SimulationEngine:
         
         machine = self.factory.get_machine(machine_id)
 
-        if machine.status != MachineStatus.BUSY:
-            self._scheduled_breakdowns.discard(machine_id)
-            self._breakdown_events.pop(machine_id, None)
+        if machine.status not in (MachineStatus.BUSY, MachineStatus.SETUP):
+            if machine_id in self._outage_restorations:
+                yield self._start_repair(machine_id, repair_time, "", "")
+            else:
+                self._clear_breakdown(machine_id)
             return
 
         breakdown_event.succeed(repair_time)
+
+    def _clear_breakdown(self, machine_id: str):
+        self._breakdown_events.pop(machine_id, None)
+        self._scheduled_breakdowns.discard(machine_id)
+
+    def _start_repair(
+        self, machine_id: str, repair_time: float, job_id: str, operation_id: str
+    ) -> simpy.Process:
+        self.factory.get_machine(machine_id).set_down()
+        self._record_event("machine_breakdown", machine_id, job_id, operation_id)
+        self._record_event("repair_started", machine_id, job_id, operation_id)
+        return self.env.process(
+            self._complete_repair(machine_id, repair_time, job_id, operation_id)
+        )
+
+    def _complete_repair(
+        self, machine_id: str, repair_time: float, job_id: str, operation_id: str
+    ):
+        yield self.env.timeout(repair_time)
+        self.factory.get_machine(machine_id).repair(repair_time)
+        self._record_event("repair_completed", machine_id, job_id, operation_id)
+        self._clear_breakdown(machine_id)
+
+        restored = self._outage_restorations.pop(machine_id, None)
+        if restored is not None:
+            restored.succeed()
 
     def schedule_operation(self, job_id: str, machine_id: str):
         """Schedule only the current operation of a job."""
@@ -275,94 +346,68 @@ class SimulationEngine:
                 f"Job {job_id} has no remaining operations."
             )
 
-        remaining_time = operation.get_processing_time(machine_id)
+        setup_time = self.get_setup_time(
+            machine_id, machine.current_setup_family, operation.setup_family
+        )
+        repair = None
+        if setup_time:
+            machine.start_setup(job_id, operation.operation_id)
+            self._record_event("setup_started", machine_id, job_id, operation.operation_id)
+            last_segment, repair = yield from self._run_machine_work(machine, setup_time)
+            machine.finish_setup(last_segment)
+            self._record_event("setup_completed", machine_id, job_id, operation.operation_id)
+        if self._setup_times:
+            machine.current_setup_family = operation.setup_family
+        if repair is not None:
+            yield self._start_repair(machine_id, repair, "", "")
 
         machine.start_operation(job_id, operation.operation_id)
+        self._record_event("operation_started", machine_id, job_id, operation.operation_id)
 
-        self._record_event(
-            "operation_started",
-            machine_id,
-            job_id,
-            operation.operation_id,
-        )
+        processing_time = self.get_realized_processing_time(operation, machine_id)
+        last_segment, repair = yield from self._run_machine_work(machine, processing_time)
+        machine.finish_operation(last_segment)
+        job.complete_current_operation()
+        self._record_event("operation_completed", machine_id, job_id, operation.operation_id)
 
-        last_segment_time = 0.0
+        if repair is not None:
+            self._start_repair(machine_id, repair, "", "")
 
-        while remaining_time > 0:
-            segment_start = self.current_time
+    def _run_machine_work(self, machine: Machine, remaining_time: float):
+        machine_id = machine.machine_id
+        is_setup = machine.status == MachineStatus.SETUP
 
+        while True:
             breakdown_event = self._breakdown_events.get(machine_id)
-
+            completion = self.env.timeout(remaining_time)
             if breakdown_event is None:
-                last_segment_time = remaining_time
-                yield self.env.timeout(remaining_time)
-                break
+                yield completion
+                return remaining_time, None
 
-            result = yield (
-                self.env.timeout(remaining_time) | breakdown_event
-            )
+            segment_start = self.current_time
+            result = yield completion | breakdown_event
+            if completion in result:
+                # Legacy processing-only breakdowns are cancelled on completion.
+                # A fixed outage still takes effect at a simultaneous boundary.
+                if not is_setup and machine_id not in self._outage_restorations:
+                    self._clear_breakdown(machine_id)
+                    return remaining_time, None
+                repair = breakdown_event.value if breakdown_event.triggered else None
+                return remaining_time, repair
 
             elapsed = self.current_time - segment_start
-            remaining_time = max(0.0, remaining_time - elapsed)
-            last_segment_time = elapsed
+            remaining_time -= elapsed
+            if is_setup:
+                machine.total_setup_time += elapsed
+            else:
+                machine.total_busy_time += elapsed
 
-            # Operasyon tamamlandıysa arıza kontrolüne gerek yok.
-            # Aynı anda gerçekleşen olaylarda operasyon tamamlanmasına öncelik verilir.
-            if remaining_time <= 0:
-                # Operasyon tamamlandı: aynı zamana denk gelen arızayı iptal et.
-                self._breakdown_events.pop(machine_id, None)
-                self._scheduled_breakdowns.discard(machine_id)
-                break
-
-            if breakdown_event not in result:
-                break
-
-            # Arıza öncesinde gerçekleşen üretim süresini kaydet.
-            machine.total_busy_time += elapsed
-
-            repair_time = result[breakdown_event]
-
-            machine.set_down()
-
-            self._record_event(
-                "machine_breakdown",
+            yield self._start_repair(
                 machine_id,
-                job_id,
-                operation.operation_id,
+                result[breakdown_event],
+                machine.current_job_id,
+                machine.current_operation_id,
             )
-
-            self._record_event(
-                "repair_started",
-                machine_id,
-                job_id,
-                operation.operation_id,
-            )
-
-            yield self.env.timeout(repair_time)
-
-            machine.repair(repair_time)
-
-            self._record_event(
-                "repair_completed",
-                machine_id,
-                job_id,
-                operation.operation_id,
-            )
-
-            self._breakdown_events.pop(machine_id, None)
-            self._scheduled_breakdowns.discard(machine_id)
-
-        # Yalnızca son üretim segmentini kaydet.
-        machine.finish_operation(last_segment_time)
-
-        job.complete_current_operation()
-
-        self._record_event(
-            "operation_completed",
-            machine_id,
-            job_id,
-            operation.operation_id,
-        )
 
     def run(self, until: float | None = None):
         if until is None:
