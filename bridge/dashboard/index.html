@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FactorySchedulingAI | Live Analytics</title>
+<link rel="stylesheet" href="/dashboard/assets/dashboard.css">
+<script src="/dashboard/assets/dashboard.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></div><div><strong>FactorySchedulingAI</strong><span>Production analytics</span></div></div>
+  <nav aria-label="Dashboard sections"><a href="#live">Live run</a><a href="#comparison">Comparison</a><a href="#history">Run history</a></nav>
+  <div id="connection" class="connection" role="status">Connecting…</div>
+</header>
+<main>
+  <section class="intro" id="live">
+    <div><h1>Live production monitor</h1><p id="session-info">Waiting for a Unity simulation on the local bridge.</p></div>
+    <div class="toolbar"><label for="run-select">Simulation run</label><select id="run-select"><option value="">Waiting for runs</option></select><button id="follow" aria-pressed="true">Following latest</button></div>
+  </section>
+  <div class="banner" id="notice">Connect Unity, configure a scenario, and select Start. This dashboard observes the same server-side run.</div>
+  <section class="run-strip" aria-label="Selected run">
+    <div><span>Status</span><strong id="status" class="status">—</strong></div>
+    <div><span>Scheduler</span><strong id="scheduler">—</strong></div>
+    <div><span>Scenario</span><strong id="scenario">—</strong></div>
+    <div><span>Seed · jobs × machines</span><strong id="seed">—</strong></div>
+    <div><span>Simulated time</span><strong id="time">—</strong></div>
+    <div><span>Adapter steps</span><strong id="steps">—</strong></div>
+  </section>
+  <section class="kpis" aria-label="Performance indicators">
+    <article class="kpi"><span>Makespan</span><strong id="makespan">—</strong><small>Simulation time</small></article>
+    <article class="kpi"><span>Total tardiness</span><strong id="total_tardiness">—</strong><small>Time past due dates</small></article>
+    <article class="kpi"><span>Mean flow time</span><strong id="mean_flow_time">—</strong><small>Time per job</small></article>
+    <article class="kpi"><span>Mean tardiness</span><strong id="mean_tardiness">—</strong><small>Time per job</small></article>
+    <article class="kpi"><span>Utilization</span><strong id="overall_machine_utilization">—</strong><small>Overall machine utilization</small></article>
+    <article class="kpi counters"><span>Decisions / events</span><strong id="counts">—</strong><small>Received from simulation</small></article>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Machine timeline</h2><p>Actual operation, setup and interruption events on the simulation time axis.</p></div><div class="legend"><span><i class="swatch process"></i>Processing</span><span><i class="swatch setup"></i>Setup</span><span><i class="swatch down"></i>Down</span><span><i class="swatch idle"></i>Idle</span></div></div>
+    <div id="machines" class="machines"></div>
+    <div id="gantt" class="gantt"></div>
+  </section>
+  <div class="two-col">
+    <section class="card"><div class="card-head"><div><h2>Simulation progress</h2><p>Cumulative decisions and machine events by adapter step.</p></div></div><canvas id="progress" aria-label="Simulation progress chart" role="img"></canvas><div class="legend"><span><i class="swatch process"></i>Decisions</span><span><i class="swatch blue"></i>Events</span></div></section>
+    <section class="card"><div class="card-head"><div><h2>Scheduling agent</h2><p>Latest decision received from the Python scheduler.</p></div></div><div id="agent" class="agent"><p class="empty">No decision yet.</p></div><div id="mask" class="mask"></div><canvas id="reward" aria-label="Cumulative PPO reward chart" role="img"></canvas></section>
+  </div>
+  <div class="two-col">
+    <section class="card"><div class="card-head"><div><h2>Machine utilization</h2><p>Final utilization for each machine (percent).</p></div></div><div id="utilization" class="bars"></div></section>
+    <section class="card"><div class="card-head"><div><h2>Job completion times</h2><p>Completion time by job from the final Python metrics.</p></div></div><div id="completions" class="bars"></div></section>
+  </div>
+  <div class="two-col">
+    <section class="card"><div class="card-head"><div><h2>Machine event distribution</h2><p>Frequency of recorded event types.</p></div></div><div id="event-distribution" class="bars"></div></section>
+    <section class="card"><div class="card-head"><div><h2>Recent factory events</h2><p>Latest 20 recorded events, newest first.</p></div></div><div id="events" class="event-list"></div></section>
+  </div>
+  <section class="card" id="comparison">
+    <div class="card-head"><div><h2>Algorithm comparison</h2><p id="comparison-description">Latest completed run per scheduler, with matching scenario and seed.</p></div><div class="toolbar"><button id="csv">Export comparison CSV</button></div></div>
+    <div id="comparisons" class="comparison-grid"></div>
+  </section>
+  <section class="card" id="history">
+    <div class="card-head"><div><h2>Captured runs</h2><p id="storage-info">Results are retained in server memory. Export before restarting.</p></div><button id="json">Export selected run JSON</button></div>
+    <div class="table-scroll"><table><thead><tr><th>Run</th><th>Scheduler</th><th>Scenario</th><th>Seed</th><th>Status</th><th>Makespan</th><th>Tardiness</th><th>Flow time</th><th>Utilization</th></tr></thead><tbody id="history-rows"></tbody></table></div>
+  </section>
+</main>
+<footer>Local read-only dashboard · Python is the simulation source of truth · <a href="/docs">API documentation</a></footer>
+</body>
+</html>

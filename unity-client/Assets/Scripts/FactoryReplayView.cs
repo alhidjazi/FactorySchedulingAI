@@ -35,6 +35,12 @@ namespace FactoryReplay
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
+                != "FactoryReplay")
+            {
+                return;
+            }
+
             new GameObject("Factory replay").AddComponent<FactoryReplayView>();
         }
 

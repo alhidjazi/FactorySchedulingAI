@@ -1,10 +1,10 @@
 # AI-Based Dynamic Factory Production Scheduling
 
-![Tests](https://img.shields.io/badge/tests-672%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
+![Tests](https://img.shields.io/badge/tests-686%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
 
-**Last verified: December 14, 2026**
+**Last verified: December 15, 2026 (686 passing Python tests after live bridge integration; post-dashboard regression pending)**
 
-**Current milestone:** Python scheduler backend and controller integration validated (672 tests). **Next:** WebSocket Command Handler. See [Development Update](#development-update--december-14-2026).
+**Current milestone:** Live Python–Unity WebSocket integration and browser analytics demonstrated; Standard and Combined exports reviewed. **Next:** Industrial Unity visualization verification, consistent-checkpoint experiments, final regression and standalone build. See [December 15 development update](#development-update--december-15-2026) for today's detailed results and [December 14 checkpoint](#development-update--december-14-2026) for historical backend work.
 
 ## Research Project
 
@@ -70,7 +70,8 @@ The main objectives of this research are:
 | Ruff | Code quality and linting |
 | FastAPI / Uvicorn | WebSocket server infrastructure |
 | Pydantic | Bridge schema validation |
-| Unity / C# | Replay visualization and planned live client |
+| Unity 6.3 LTS / C# | Live factory visualization, controls, agent inspection and offline replay |
+| HTML / CSS / JavaScript | Local real-time analytics dashboard, charts and result exports |
 
 ### Current Development Environment
 
@@ -104,9 +105,10 @@ FactorySchedulingAI/
 │   ├── train_maskable_ppo.py
 │   └── evaluate_maskable_ppo.py
 ├── baselines/                 # FIFO, SPT, EDD and scheduling runner
-├── bridge/                    # Protocol, adapters and controller
+├── bridge/                    # Protocol, adapters, controller, live server and monitor
+│   └── dashboard/             # Browser analytics and documentation
 ├── scripts/                   # Robustness pilots and replay export
-├── unity-client/              # Unity replay prototype
+├── unity-client/              # Unity live and replay scenes
 ├── configs/
 ├── datasets/
 ├── experiments/
@@ -452,7 +454,7 @@ The reward is `-(elapsed_time + newly_completed_job_tardiness) / time_scale`. Me
 
 ## 6. Testing and Code Quality
 
-**Latest verified: December 14, 2026 — 672 passed in 9.00 seconds.**
+**Latest user-confirmed: December 15, 2026 — 686 passed in 16.09 seconds after live bridge integration.** The dashboard patch adds follow-up tests; the complete post-dashboard suite remains to be rerun.
 
 The table below is the historical December 13 checkpoint (128 tests), not the current suite. See the development update for the latest breakdown.
 
@@ -752,37 +754,21 @@ SPT imitation reduced mean total tardiness by 40.1% against FIFO and 37.4% again
 | 10.6 | Extended multi-seed PPO training and warm-start experiments | Completed for the 10k and 50k budgets |
 | 10.7 | Held-out evaluation and paired statistical analysis | Completed |
 | 11 | Advanced manufacturing scenarios and robustness | Implemented and tested; final experimental interpretation pending |
-| 12 | Unity visualization | Replay prototype and Python backend ready; live WebSocket integration pending |
-| 13 | Final research documentation | Planned |
+| 12 | Unity live and replay visualization | Live integration demonstrated; industrial redesign and standalone build pending verification |
+| 12.1 | Browser analytics | Live dashboard and CSV/JSON exports demonstrated; complete regression pending |
+| 13 | Final research documentation | In progress; final research interpretation, reproducible setup and release validation pending |
 
 Phase 10.6 evaluated the 10k and 50k training budgets across multiple model seeds. SPT initialization substantially reduced validation tardiness relative to random initialization. Phase 10.7 used the imitation checkpoint for each model seed. A verified dependency lock remains planned.
 
 The current model is restricted to 10x3: observation/action dimensions are 109/30, compared with 244/75 for 25x3 and 469/150 for 50x3. Separate models or a redesigned variable-size representation are required. Breakdown injection, processing uncertainty and sequence-dependent setup are now implemented and tested. Final robustness experiment interpretation remains pending.
 
-## 11. Future Unity-Based Factory Visualization
+## 11. Unity-Based Factory Visualization and Web Dashboard
 
-**Status: Replay prototype available — live integration pending**
+**Status: Live integration demonstrated in Unity 6.3 LTS; offline replay preserved.**
 
-After validating the SimPy simulation and reinforcement learning research pipeline, Unity will be introduced as a visual factory simulation layer.
+Python remains responsible for scheduling and experimental data. Unity provides interactive factory visualization and lifecycle controls, while a separate browser dashboard observes the same run and provides real-time charts, event-derived Gantt timelines and CSV/JSON exports.
 
-The purpose of the Unity integration is to provide a three-dimensional representation of factory operations and scheduling decisions.
-
-Potential visualization features include:
-
-- Three-dimensional factory layout.
-- Production machines and workstations.
-- Job movement between machines.
-- Machine operational states.
-- Machine breakdown and repair visualization.
-- Real-time scheduling decisions.
-- Production progress visualization.
-- Comparison of classical scheduling and PPO-based decisions.
-
-The research simulation engine will remain the primary source of scheduling logic and experimental data.
-
-Unity will initially serve as a visualization and interactive simulation layer rather than replacing the SimPy research environment.
-
-The Python Bridge architecture and preliminary WebSocket infrastructure are implemented; live controller routing and Unity communication remain pending.
+The live mode has been exercised with the four algorithms and standard/combined conditions. The industrial visualization and Unity analytics expansion is prepared as a patch requiring local verification. Refer to the December 15 development update for architecture, validated runs, launch instructions and limitations.
 
 ## 12. Research Methodology
 
@@ -816,9 +802,9 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Research Project:** AI-Based Dynamic Factory Production Scheduling Using Reinforcement Learning
 
-**Current Milestone** — Controller and real adapter integration validated
+**Current Milestone** — Live Python–Unity and browser integration demonstrated
 
-**Next Milestone** — WebSocket Command Handler
+**Next Milestone** — Industrial Unity enhancement validation and final delivery checks
 
 **Research Approach:** Simulation-Based Experimental Research
 
@@ -828,10 +814,421 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Simulation Framework:** SimPy
 
-**Visualization Platform:** Unity (replay prototype; live mode pending)
+**Visualization Platform:** Unity live and replay; local browser analytics
+---
+
+# Development Update — December 15, 2026
+
+> Current development checkpoint for FactorySchedulingAI. The December 14 record further below is retained as a historical snapshot, including its original test counts and roadmap. Today's update supersedes that roadmap.
+
+## 1. Executive summary and delivery status
+
+The project has progressed from a tested Python scheduling controller to an interactive Python–Unity–browser system. The discrete-event simulator remains the authoritative source of scheduling decisions, timestamps and final performance metrics. Unity controls and visualizes the live run; the browser observes that same run without executing a second scheduler.
+
+| Milestone | Status at the end of December 15 |
+|---|---|
+| Python domain models, SimPy engine and manufacturing robustness | Implemented and previously tested |
+| FIFO, SPT, EDD and MaskablePPO integration | Implemented and tested |
+| Incremental runner, decision tracking, deadlock detection, adapter equivalence | Implemented and tested |
+| FastAPI WebSocket lifecycle and automatic event streaming | Implemented; 31 server tests passed |
+| Live Unity C# client and FactoryLive scene | Implemented; Standard SPT and PPO visibly completed in the Unity Editor |
+| Offline FactoryReplay scene | Preserved as a separate replay mode |
+| Real-time browser analytics dashboard | Implemented; live runs and CSV/JSON exports exercised on the local machine |
+| Standard and Combined scenarios, all four scheduling algorithms | Eight comparison rows exported and reviewed; PPO checkpoint consistency issue identified |
+| Industrial CNC-style factory redesign, Unity Gantt and comparison analytics | Patch prepared; application, Unity compilation and runtime verification pending |
+| Linux standalone live player | Build tooling prepared in the industrial patch; build and execution pending |
+| Final scientific comparison | Prior multi-seed/held-out research retained; consistent live robustness evaluation and interpretation pending |
+| Final delivery documentation | Updated through December 15; clean-install and final release verification pending |
+
+**Latest user-confirmed full Python test suite: 686 passed in 16.09 seconds, with zero failures and zero skips reported.** The dashboard patch introduces 11 additional parameterized test cases; the anticipated total is 697 if the rest of the suite is unchanged. That total has not yet been confirmed by a complete local run and is not a verified passing result.
+
+## 2. Current system architecture
+
+```mermaid
+flowchart LR
+    U["Unity 6 / C# — FactoryLive"] <-->|"WebSocket protocol 1.0"| W["FastAPI / Uvicorn"]
+    W <--> C["SimulationController — per connection"]
+    C --> F["SchedulerAdapterFactory"]
+    F --> B["BaselineAdapter: FIFO, SPT, EDD"]
+    F --> P["PPOAdapter: MaskablePPO"]
+    B --> R["Incremental SchedulingRunner"]
+    P --> G["Gymnasium FactoryEnv"]
+    M["ModelRegistry — lazy CPU model cache"] --> P
+    R --> S["SimPy factory simulation"]
+    G --> S
+    C --> W
+    W --> H["LiveMonitor — state, decisions, events, metrics"]
+    H --> A["Read-only monitor HTTP API"]
+    A --> D["Browser dashboard: charts, history, CSV/JSON"]
+```
+
+The system has three complementary layers:
+
+1. **Research and simulation:** Python / SimPy, baseline dispatch rules, Gymnasium and MaskablePPO. This layer performs the actual computation and provides reproducible results.
+2. **Interactive visualization:** Unity 6.3 LTS (6000.3.27f2), using C# and the live WebSocket protocol. The user configures the factory, selects an algorithm and operates the simulation lifecycle.
+3. **Observation and reporting:** FastAPI monitor endpoints and a local HTML/CSS/JavaScript analytics interface. No second scheduler, duplicate simulation, external chart CDN or additional frontend framework is required.
+
+### Main files added or changed during this session
+
+| File / module | Role |
+|---|---|
+| `bridge/server.py` | Real controller routing, asynchronous simulation steps, live WebSocket messages and dashboard HTTP routes |
+| `tests/test_bridge_server.py` | WebSocket lifecycle, completion, isolation, invalid transition, model recovery and robustness tests |
+| `bridge/monitor.py` | Run capture, session state, bounded in-memory history and trace samples |
+| `bridge/dashboard/index.html`, `dashboard.css`, `dashboard.js` | Local read-only dashboard, charts, run comparison and downloads |
+| `bridge/dashboard/README.md` | Dashboard usage, API and limitations |
+| `tests/test_bridge_monitor.py` | Monitor consistency, isolation, read-only behavior and retention tests |
+| `unity-client/Assets/Scripts/BridgeMessageModels.cs` | C# protocol payloads and message models |
+| `unity-client/Assets/Scripts/BridgeWebSocketClient.cs` | Desktop WebSocket communication |
+| `unity-client/Assets/Scripts/LiveSimulationController.cs` | Unity connection, commands and message handling |
+| `unity-client/Assets/Scripts/LiveFactoryView.cs` | Live machine and workpiece visualization |
+| `unity-client/Assets/Scripts/LiveSimulationDashboard.cs` | In-game control center, agent inspection and final KPIs |
+| `unity-client/Assets/Editor/FactoryLiveSceneBuilder.cs` | Create/open live scene and editor utilities |
+| `unity-client/Assets/Scripts/FactoryReplayView.cs` | Replay initialization limited to the replay scene |
+| `unity-client/LIVE_SETUP.md` | Unity launch, controls, validation and local demo instructions |
+
+The industrial patch additionally introduces `LiveRunAnalytics.cs` and its Unity metadata, and extends the live scene builder, protocol models, factory view, controller, dashboard and setup guide. These industrial changes are a prepared next-step patch, not part of the confirmed running Unity version.
+
+## 3. Live Python WebSocket bridge
+
+The temporary bridge state and command placeholders were replaced with real integration of `SimulationController`, `SchedulerAdapterFactory` and `ModelRegistry`.
+
+- Real session initialization and configuration for all four schedulers.
+- Asynchronous execution with automatic stepping while running.
+- Pause, resume, paused single-step, stop, reset, state retrieval and speed control.
+- Structured errors with protocol version and request ID handling; recovery from invalid commands and failed model loading.
+- Independently isolated simulation state and run IDs per WebSocket session.
+- Scheduling decisions, machine events, simulation state and final KPI streaming.
+- Cleanup when clients disconnect; shared lazy PPO model registry.
+- Standard and industrial robustness scenarios supported by the existing simulation engine.
+
+### Local endpoints and protocol
+
+| Endpoint | Purpose |
+|---|---|
+| `http://127.0.0.1:8000/` | JSON service status (not the dashboard) |
+| `http://127.0.0.1:8000/health` | Health check |
+| `http://127.0.0.1:8000/api/v1/capabilities` | Protocol, scheduler support, feature flags, available commands and models |
+| `ws://127.0.0.1:8000/ws` | WebSocket command and event channel |
+| `http://127.0.0.1:8000/dashboard` | Live browser analytics |
+| `http://127.0.0.1:8000/api/v1/monitor` | Connected sessions and captured run summaries |
+| `http://127.0.0.1:8000/api/v1/monitor/runs/{run_id}` | Detailed state, metrics, events, decisions and samples for a run |
+
+Protocol version: **1.0**. Commands: `ping`, `configure`, `start`, `pause`, `resume`, `step`, `stop`, `reset`, `get_state`, `set_speed`.
+
+The stream includes `connected`, `pong`, `configured`, `ack`, `state_update`, `agent_decision`, `machine_event`, `kpi_update`, `run_completed` and `error` messages. A capability-level `simulation_ready: false` on startup is normal before a client starts a simulation; `live_simulation_supported: true` confirms live mode is supported.
+
+Playback cadence is based on a **0.5-second base interval** divided by the requested speed multiplier (0.1–20). Actual delivery also depends on scheduling and inference latency. This is adapter-step pacing, not a fixed mapping between simulated time and wall-clock time. Baselines and PPO may use different numbers of steps for the same number of operations; step count and playback duration are not scheduling-quality metrics.
+
+### Model discovery
+
+The live server reported five available MaskablePPO checkpoints, each for the current fixed 10-job / 3-machine model architecture:
+
+| Model ID | Model seed | Requested training steps | Actual training steps | Best checkpoint step |
+|---|---:|---:|---:|---:|
+| `protocol_seed42_10k` | 42 | 10,000 | 10,240 | 4,096 |
+| `protocol_seed42_50k` | 42 | 50,000 | 50,176 | 4,096 |
+| `protocol_seed43_50k` | 43 | 50,000 | 50,176 | 22,528 |
+| `protocol_seed44_50k` | 44 | 50,000 | 50,176 | 16,384 |
+| `protocol_smoke_seed42` | 42 | 1,024 | 1,024 | 1,024 |
+
+The requested training budget and the selected best checkpoint step are distinct. The scenario seed is also distinct from the PPO model training seed. The bridge can use CPU inference with trained local checkpoint files, without retraining a model for each run.
+
+## 4. Unity live integration
+
+Unity Hub opens the existing project folder `unity-client/`; it is not an importable Unity package. The FactoryLive scene is created or opened from the `FactorySchedulingAI` editor menu.
+
+The Unity control center supports:
+
+- Connect, disconnect and ping the Python backend.
+- PPO, FIFO, SPT and EDD selection; model checkpoint selection for PPO.
+- Scenario seed, job and machine count.
+- Machine breakdown, processing time uncertainty and sequence-dependent setup toggles.
+- Configure, start, pause, resume, step, stop, reset, get state and apply speed.
+- Machine operational states: idle, processing, setup and down.
+- Symbolic job pallets and factory floor visualization.
+- Latest scheduling decision: job, operation, selected machine and simulation timestamp.
+- PPO inspection: action index, valid action count, action mask, observation size, reward and cumulative reward.
+- Decision and event counters, final performance metrics and recent event history.
+
+Two Unity-specific problems were identified and addressed during integration:
+
+1. The minimal Unity project initially lacked the audio module, causing CS1069 for `AudioListener` in the new live factory view. The unnecessary audio listener usage was removed; Unity subsequently opened without the reported compilation error.
+2. The offline replay bootstrap originally ran after every scene load, unintentionally creating the replay visualization alongside FactoryLive. The bootstrap was restricted to the FactoryReplay scene, separating offline replay from live mode.
+
+Unity Editor screenshots confirmed `COMPLETED` for the SPT and 50k PPO reference runs, with visible final machine states and agent information. The simulation and metrics match the Python bridge reference values. All completed pallets appear green. The visual workpieces are symbolic and do not implement physical material transport or exact inventory/release tracking.
+
+## 5. Web dashboard and scientific reporting
+
+The browser initially returned the root API's JSON status. Rather than replacing that API, a dedicated local dashboard was added at `/dashboard`. It observes the same server-owned run that Unity controls.
+
+### Real-time visualizations and reporting features
+
+- Connection/session and selected run status, simulated time, steps, decision and event counts.
+- Machine Gantt timeline for processing, setup and breakdown/repair intervals, including interrupted and resumed activity.
+- Decision/event progress series and PPO cumulative reward chart.
+- Latest agent decision, action mask, observation size and immediate reward.
+- Event type distribution and recent event history.
+- Makespan, mean flow time, total tardiness, mean tardiness and overall machine utilization.
+- Final utilization by machine and job completion-time visualization.
+- Five comparative KPI charts for the same scenario and seed.
+- Run history, selected-run view and follow-latest option.
+- CSV export of comparison results and detailed JSON export for the selected run.
+
+The browser requests monitor state every approximately 500 ms after the previous request completes; detailed trace data are refreshed on revision changes. This is near-real-time observation via HTTP polling, not an additional WebSocket scheduler. Final KPI values are obtained from Python, not estimated from charts. The observer must not advance a paused run.
+
+The monitor groups comparable runs by equivalent scenario configuration (all scenario settings except scenario ID). The default is the newest completed run per scheduling algorithm; a selected completed run may replace its own algorithm's comparison slot. Model ID and deterministic prediction mode are displayed. These comparisons report individual runs, not population averages.
+
+The monitor retains current runs and at most 60 archived runs in process memory, with a maximum of 20,000 trace rows per type per run. It has no persistent database and does not restore history after a backend restart. Export important data before restarting the server. Missing or truncated trace timestamps must not be used to fabricate Gantt segments.
+
+## 6. Reproducible live experiment protocol
+
+The two reviewed exports use the following common scenario settings:
+
+| Parameter | Value |
+|---|---|
+| Scenario ID | `unity_10x3` |
+| Scenario seed | 42 |
+| Jobs / machines | 10 / 3 |
+| Operations per job | 2–4 |
+| Nominal processing time range | 3–12 simulation time units |
+| Maximum job release time | 20 |
+| Due-date factor | 1.5 |
+| Total operations in this seeded instance | 32 |
+| PPO prediction mode | Deterministic |
+
+| Scenario | Breakdown | Processing time uncertainty | Sequence-dependent setup |
+|---|---|---|---|
+| Standard | Off | 0 | Off |
+| Breakdown only (additional acceptance test) | M1, t=25; repair duration 5 | 0 | Off |
+| Uncertainty only (additional acceptance test) | Off | 20% | Off |
+| Setup only (additional acceptance test) | Off | 0 | 3 families; time scale 1.0 |
+| Combined | M1, t=25–30 | 20% | 3 families; time scale 1.0 |
+
+To compare algorithms fairly, hold every scenario setting constant, run each scheduler separately to completion and change only the algorithm. Keep the same PPO checkpoint and deterministic flag across conditions; playback speed may change the viewing cadence but should not change computed metrics. The three additional single-factor acceptance scenarios remain to be recorded through the final Unity/browser workflow.
+
+## 7. Standard scenario — verified CSV results
+
+Source: browser export `factory-comparison.csv`, December 15. All four rows contain the same Standard scenario and 32 decisions / 64 machine events.
+
+| Scheduler | PPO checkpoint | Steps | Makespan ↓ | Mean flow time ↓ | Total tardiness ↓ | Mean tardiness ↓ | Utilization (%) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| FIFO | — | 43 | 87.98 | 46.46 | 227.63 | 22.76 | 89.41 |
+| SPT | — | 43 | **76.25** | **35.86** | **121.63** | **12.16** | 80.00 |
+| EDD | — | 43 | 82.98 | 37.69 | 141.14 | 14.11 | 83.96 |
+| PPO | `protocol_smoke_seed42` | 32 | 83.74 | 44.64 | 214.77 | 21.48 | **91.55** |
+
+The separate earlier Unity/real-WebSocket reference for **`protocol_seed42_50k`** is 97.25 makespan, 260.36 total tardiness, 32 adapter steps, 32 decisions and 64 machine events. The Unity screenshot also displayed mean flow time 49.57, mean tardiness 26.04 and approximately 81.9% utilization. This reference is not the PPO row in the Standard CSV. The two checkpoints are not interchangeable.
+
+The Standard detailed run export (`factory-run-6ecbab6def274c4a968c1481e802d072.json`, EDD) was reviewed against the CSV row:
+
+- 43 monotonically ordered step samples, 32 scheduling decisions, 32 operation starts and 32 operation completions.
+- All 10 job completion times present; no machine operation overlap detected in the trace.
+- Independently reconstructed utilization matches the final metrics: M1 81.95%, M2 89.18%, M3 80.74%; overall 83.96%.
+- No trace truncation or execution error identified in the reviewed run.
+
+## 8. Combined scenario — verified CSV results
+
+Source: browser export `factory-comparison (1).csv`, December 15. All three robustness features are enabled, with identical configuration and seed across all four schedulers. The PPO model is `protocol_seed42_50k` with deterministic prediction.
+
+| Scheduler | Steps | Decisions | Machine events | Makespan ↓ | Mean flow time ↓ | Total tardiness ↓ | Mean tardiness ↓ | Utilization (%) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| FIFO | 52 | 32 | 79 | 96.25 | 51.34 | 276.41 | 27.64 | **83.50** |
+| SPT | 64 | 32 | 103 | **94.31** | **44.08** | **203.82** | **20.38** | 70.09 |
+| EDD | 55 | 32 | 85 | 98.89 | 45.19 | 214.92 | 21.49 | 74.46 |
+| PPO (50k) | 32 | 32 | 89 | 107.28 | 57.83 | 341.35 | 34.13 | 77.14 |
+
+Displayed values are rounded; the original CSV and JSON retain full numerical precision. All four agents completed the 32-operation workload. Event counts differ because machine allocation choices create different setup sequences and interruption patterns.
+
+```mermaid
+xychart-beta
+    title "Combined scenario — makespan (seed 42, lower is better)"
+    x-axis ["FIFO", "SPT", "EDD", "PPO 50k"]
+    y-axis "Simulation time units" 0 --> 120
+    bar [96.25, 94.31, 98.89, 107.28]
+```
+
+```mermaid
+xychart-beta
+    title "Combined scenario — total tardiness (lower is better)"
+    x-axis ["FIFO", "SPT", "EDD", "PPO 50k"]
+    y-axis "Simulation time units" 0 --> 360
+    bar [276.41, 203.82, 214.92, 341.35]
+```
+
+### Combined PPO detailed trace validation
+
+Source: `factory-run-d58898a331f04247af8d15653c22cc94.json`.
+
+| Validation | Observed result |
+|---|---|
+| Run outcome | Completed; no error or trace truncation |
+| Observation / action space | 109 / 30 |
+| Scheduling decisions and step samples | 32 / 32 |
+| Action masking | All 32 selected actions valid according to their masks |
+| Operation starts and completions | 32 + 32 events |
+| Setup starts and completions | 11 + 11 events; total setup duration 22 |
+| Breakdown / repair start / repair completion | 1 + 1 + 1 events |
+| Total machine events | 89 |
+| M1 breakdown and repair | Simulation times 25 and 30; downtime 5 |
+| Final cumulative reward | Approximately −0.8937813; consistent with sum of per-decision rewards |
+| Jobs completed | 10 |
+| Machine utilization | M1 73.42%, M2 68.85%, M3 89.15% |
+
+The trace was also checked for monotonically ordered samples, non-overlapping machine activities and consistency of completion times and utilization. Productive operation time is distinguished from setup and down time in the utilization calculation.
+
+### Interpretation and limitations
+
+- On this seed, SPT achieves the lowest makespan, mean flow time and tardiness in both reviewed scenarios. FIFO has the highest combined-scenario productive utilization; utilization alone does not establish better scheduling.
+- Combined SPT makespan is approximately 12.10% below the 50k PPO makespan. PPO does not outperform SPT or EDD on the reported Combined time/tardiness metrics.
+- Relative to Standard, makespan increases by approximately 9.41% for FIFO, 23.68% for SPT, 19.17% for EDD and 10.32% for the 50k PPO **reference** (97.25 → 107.28). The PPO increase uses the separately verified 50k Standard run, not the 1,024-step smoke checkpoint in the Standard CSV.
+- A smaller percentage degradation does not necessarily imply better absolute performance or stronger general robustness. These are single-seed observations, not statistical evidence of general superiority.
+- Before the final matched-model analysis, repeat the Standard PPO run with `protocol_seed42_50k` and re-export the four-row Standard comparison. Preserve full scenario settings, seed, model ID, prediction mode and run IDs.
+- The prior multi-seed held-out experiments elsewhere in this README remain distinct from these interactive acceptance tests. Final research claims should use paired multi-seed comparisons, report uncertainty and, where appropriate, statistical tests; do not substitute these eight interactive runs for the held-out dataset.
+
+The four original browser export files were supplied and reviewed; their inclusion in the Git repository has not yet been verified. Preserve them under a clearly named results directory with scenario/checkpoint labels, alongside new consistent-checkpoint exports.
+
+## 9. Industrial Unity visualization — prepared, not yet locally validated
+
+A subsequent patch, `factory_unity_industrial.patch`, was prepared to improve presentation quality for the final demonstration without changing the Python scheduling engine.
+
+Planned changes contained in the patch:
+
+- Original procedural CNC-style workcells with machine enclosure, control console, status indicators, spindle/table, floor safety markings and a symbolic production buffer.
+- Improved camera framing and screen-space machine labels to avoid oversized overlapping world-space labels.
+- Event-driven workpiece and machine animation, with activity indicated through processing, setup, down and idle states.
+- `LiveRunAnalytics.cs`: event-derived processing/setup/down spans, interruption/resume handling and completed-run comparison.
+- **Live timeline** tab: time-stamped Gantt intervals reflecting actual Python events.
+- **Compare runs** tab: five selectable KPI comparisons for equivalent scenario configurations and seed, with checkpoint identification.
+- In-Unity **Open web dashboard** link.
+- Editor analytics validation and Linux standalone build utilities.
+
+The Unity comparison history is local to the current Play Mode session, bounded and cleared when exiting Play Mode. The browser maintains its independent server-side history and supports export. The patch was checked against the earlier Unity scripts and underwent source-level validation; however, the Unity Editor compiler, render output, interactive execution and built Linux player were not verified for this new patch. At this checkpoint there is no confirmation that the user has applied it. Treat this enhancement as the first task for the next session.
+
+## 10. Launch and reproduce
+
+Use the existing compatible virtual environment and locally saved models. Avoid reinstalling PyTorch/CUDA unnecessarily.
+
+### Terminal 1 — Python live bridge
+
+```bash
+cd ~/Projects/FactorySchedulingAI
+source .venv-cuda-test/bin/activate
+
+# If bridge requirements are not already installed:
+# python -m pip install -r requirements-bridge.txt
+
+python -m uvicorn bridge.server:app --host 127.0.0.1 --port 8000
+```
+
+Keep this terminal running. Use one worker and keep the server bound to localhost.
+
+### Terminal 2 — inspect service
+
+```bash
+cd ~/Projects/FactorySchedulingAI
+source .venv-cuda-test/bin/activate
+
+curl -s http://127.0.0.1:8000/health | python -m json.tool
+curl -s http://127.0.0.1:8000/api/v1/capabilities | python -m json.tool
+```
+
+Expect healthy status, protocol 1.0, four schedulers and the model list. The exact discovered model list depends on local checkpoint availability.
+
+### Unity and browser
+
+1. In Unity Hub open `~/Projects/FactorySchedulingAI/unity-client` with Unity 6000.3.27f2.
+2. Open `FactorySchedulingAI → Create or Open Live Factory Scene`, and enter Play Mode.
+3. Open the browser at http://127.0.0.1:8000/dashboard.
+4. In Unity, connect to `ws://127.0.0.1:8000/ws`.
+5. Select SPT, seed 42, 10 jobs, 3 machines, and disable all three robustness options. Click **Configure scenario**, then **Start**.
+6. Optionally increase speed to 20× using **Apply speed**. A completed Standard SPT run should show 76.25 makespan, 121.63 total tardiness, 80.00% utilization, 43 steps, 32 decisions and 64 events.
+7. Check that the browser mirrors this run, showing the same final KPIs and events. It should not control or start an independent run.
+8. Reset/reconfigure and repeat FIFO, EDD and PPO using the same parameters. Select `protocol_seed42_50k` explicitly for PPO.
+9. Enable all three robustness toggles. Configure and execute each algorithm separately again, keeping the seed and all other parameters unchanged. Inspect setup/down events in the timeline.
+10. Select the desired scenario/run in the browser, export comparison CSV and individual run JSON. Export before closing/restarting the backend.
+
+## 11. Automated testing and manual acceptance
+
+### Latest user-confirmed automated results
+
+| Check | Result |
+|---|---|
+| Controller integration before today's server patch | 56 passed (December 14) |
+| Server/WebSocket tests after live integration | **31 passed in 10.06 s** |
+| Ruff full repository check | All checks passed |
+| Python compileall | Passed (no reported errors) |
+| pip check | No broken requirements found |
+| Complete Python suite after live bridge patch | **686 passed in 16.09 s** |
+| HTTP /health and /api/v1/capabilities on running Uvicorn | Passed |
+| Real SPT WebSocket client smoke test | Passed; 32 decisions, 64 events, makespan 76.25 |
+| Unity Editor Standard SPT and 50k PPO completion | Observed |
+| Standard / Combined dashboard CSV and selected JSON exports | Produced and reviewed |
+| Monitor tests (11 new collected cases expected) and full post-dashboard regression | Local rerun required |
+| Industrial Unity editor/runtime tests and Linux standalone build | Pending |
+
+The live WebSocket test suite validates valid commands, invalid transitions, binary/invalid JSON input, automatic completion for the four schedulers, independent sessions, model-load failure recovery and robustness events. It increased the previously confirmed suite from 672 to 686 passing tests (+14).
+
+### Commands for next regression checkpoint
+
+```bash
+cd ~/Projects/FactorySchedulingAI
+source .venv-cuda-test/bin/activate
+
+python -m pytest tests/test_bridge_server.py -v --tb=short -rs
+python -m pytest tests/test_bridge_monitor.py -v --tb=short -rs
+ruff check .
+python -m compileall -q factory_sim/ baselines/ bridge/ rl_env/ agents/ experiments/ tests/
+python -m pip check
+python -m pytest -q --tb=short -rs
+git diff --check
+git status --short
+```
+
+The expected new total is 697 if no other tests change, but the actual pytest result must be recorded. Real-model tests depend on available local model files; review skips rather than describing skipped tests as passed.
+
+### Final manual acceptance checklist
+
+- [ ] Apply the prepared industrial Unity patch and verify Git whitespace status.
+- [ ] Confirm zero Unity C# compilation errors and validate message models and live analytics via editor menus.
+- [ ] Confirm FactoryLive and FactoryReplay remain independent.
+- [ ] Reproduce Standard SPT reference and matched-checkpoint PPO reference, and compare Unity/browser values.
+- [ ] Verify pause stops progress, one manual step advances once, resume continues, stop/reset work, and speed only changes step cadence.
+- [ ] Test disconnect/reconnect and confirm a new session is configured rather than resuming a closed session.
+- [ ] Test four schedulers under breakdown-only, uncertainty-only, setup-only and Combined configurations; verify Gantt, events, KPIs and final status.
+- [ ] Save same-checkpoint Standard/Combined CSV and detailed JSON evidence, with scenario/model identifiers.
+- [ ] Test in-Unity comparison, Gantt and browser charts after the industrial upgrade; ensure different scenario configurations are not mixed.
+- [ ] Confirm clean Linux player build and execute it against the local Python bridge.
+- [ ] Run complete Python regression, static checks and dependency check; record actual final results.
+- [ ] Verify final source files, required Unity assets and .meta files, scene, result figures, README and reproducibility instructions in Git; exclude generated caches and temporary builds.
+
+## 12. Next session — December 16, 2026
+
+Priority is to complete the delivery-ready application and validation rather than adding unrelated features.
+
+1. Apply `factory_unity_industrial.patch` using `git apply --check` before applying. Resolve any conflicts without overwriting prior local fixes.
+2. In Unity, run **FactorySchedulingAI → Validate Live Message Models** and **Validate Live Analytics**, then inspect the industrial scene in Play Mode. Compare live Gantt and results with the browser.
+3. Run the final automated regression commands and record actual post-dashboard totals.
+4. Finish the matched-model experiment exports and single-factor robustness acceptance tests. Keep the machine, scenario and model settings fixed for comparisons.
+5. Verify standalone Linux build using the industrial patch's **FactorySchedulingAI → Build Live Linux Player** utility (Linux Build Support required), save the scene and test the built player with Uvicorn running.
+6. Capture final demonstration screenshots/results, organize the delivery files, update README with verified outcomes and record a Git checkpoint. Complete the academic interpretation and final submission documentation.
+
+### Known limitations and delivery safeguards
+
+- PPO checkpoints presently support only 10 jobs × 3 machines (109 observations, 30 actions); larger baseline workloads are not evidence of an equivalent scaled PPO model.
+- Single-seed interactive comparisons do not establish generalization or statistical significance.
+- The local monitor is unauthenticated, process-local and bounded; use a single worker on loopback. Production deployment would require authentication, persistence, and additional concurrency/backpressure/security validation.
+- A disconnected live session cannot be resumed from the browser or by reconnecting; a new run is needed.
+- Unity is an event-driven visual simulation, not a physical transport or real industrial PLC/digital twin control system.
+- The industrial patch, standalone player and complete post-dashboard suite remain unverified on the user's machine. Clean environment dependency reproduction and Git release status require final verification.
+- The appropriate research conclusion must report where the tested PPO policy underperforms classical dispatch rules, not claim improvement merely because an RL model is used.
+
+
 ---
 
 # Development Update — December 14, 2026
+
+> Historical checkpoint recorded on December 14. Its status, figures, pending milestones and target architecture describe that day only; see the December 15 update above for the current state.
 
 ## Current Project Status
 
