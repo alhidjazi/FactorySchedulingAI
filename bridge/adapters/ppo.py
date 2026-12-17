@@ -123,8 +123,15 @@ class PPOAdapter(SchedulerAdapter):
                     "after environment reset."
                 )
 
-        except Exception:
-            env.close()
+        except Exception as error:
+            try:
+                env.close()
+
+            except Exception as cleanup_error:  # noqa: BLE001
+                raise RuntimeError(
+                    f"{error}; cleanup failed: "
+                    f"{cleanup_error}"
+                ) from error
             raise
 
         self._env = env

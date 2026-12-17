@@ -297,3 +297,174 @@ def test_reject_incompatible_model_space(
 
     finally:
         env.close()
+
+
+# ============================================================
+# MODEL REGISTRY FAILURE CLEANUP
+# ============================================================
+
+
+def test_validation_failure_closes_environment(
+    registry,
+    monkeypatch,
+):
+    config = ScenarioConfig()
+
+    environment = Mock()
+
+    environment.observation_space = object()
+    environment.action_space = object()
+
+    model = Mock()
+
+    model.observation_space = None
+    model.action_space = environment.action_space
+
+    monkeypatch.setattr(
+        "bridge.model_registry.FactorySchedulingEnv",
+        Mock(return_value=environment),
+    )
+
+    monkeypatch.setattr(
+        "bridge.model_registry.MaskablePPO.load",
+        Mock(return_value=model),
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Model observation space",
+    ):
+        registry.load_model(
+            "protocol_test",
+            config,
+        )
+
+    environment.close.assert_called_once_with()
+
+    assert registry.cached_model_count == 0
+
+
+def test_action_validation_failure_cleanup_and_recovery(
+    registry,
+    monkeypatch,
+):
+    config = ScenarioConfig()
+
+    first_env = Mock()
+    second_env = Mock()
+
+    observation_space = object()
+    action_space = object()
+
+    first_env.observation_space = observation_space
+    first_env.action_space = action_space
+
+    second_env.observation_space = observation_space
+    second_env.action_space = action_space
+
+    invalid_model = Mock()
+    invalid_model.observation_space = observation_space
+    invalid_model.action_space = None
+
+    valid_model = Mock()
+    valid_model.observation_space = observation_space
+    valid_model.action_space = action_space
+
+    loader = Mock(
+        side_effect=[
+            invalid_model,
+            valid_model,
+        ]
+    )
+
+    monkeypatch.setattr(
+        "bridge.model_registry.FactorySchedulingEnv",
+        Mock(
+            side_effect=[
+                first_env,
+                second_env,
+            ]
+        ),
+    )
+
+    monkeypatch.setattr(
+        "bridge.model_registry.MaskablePPO.load",
+        loader,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Model action space",
+    ):
+        registry.load_model(
+            "protocol_test",
+            config,
+        )
+
+    first_env.close.assert_called_once_with()
+
+    assert registry.cached_model_count == 0
+
+    recovered_model = registry.load_model(
+        "protocol_test",
+        config,
+    )
+
+    assert recovered_model is valid_model
+    assert registry.cached_model_count == 1
+
+    second_env.close.assert_called_once_with()
+
+    assert loader.call_count == 2
+
+
+def test_validation_and_cleanup_failure_preserves_error(
+    registry,
+    monkeypatch,
+):
+    config = ScenarioConfig()
+
+    environment = Mock()
+
+    environment.observation_space = object()
+    environment.action_space = object()
+
+    environment.close.side_effect = RuntimeError(
+        "Secondary registry cleanup failure."
+    )
+
+    model = Mock()
+
+    model.observation_space = None
+    model.action_space = environment.action_space
+
+    monkeypatch.setattr(
+        "bridge.model_registry.FactorySchedulingEnv",
+        Mock(return_value=environment),
+    )
+
+    monkeypatch.setattr(
+        "bridge.model_registry.MaskablePPO.load",
+        Mock(return_value=model),
+    )
+
+    with pytest.raises(
+        (ValueError, RuntimeError)
+    ) as exception:
+        registry.load_model(
+            "protocol_test",
+            config,
+        )
+
+    environment.close.assert_called_once_with()
+
+    assert registry.cached_model_count == 0
+
+    error_message = str(exception.value)
+
+    assert "Model observation space" in error_message
+
+    assert (
+        "Secondary registry cleanup failure"
+        in error_message
+    )

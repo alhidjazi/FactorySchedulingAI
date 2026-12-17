@@ -43,6 +43,17 @@ class MonitoredRun:
             self.end_reason = reason
             self.ended_at = utc_now()
             self.updated_at = self.ended_at
+
+            if (
+                reason in {"reset", "disconnected"}
+                and self.state.get("status") in {"running", "paused"}
+            ):
+                self.state.update({
+                    "status": "stopped",
+                    "is_finished": True,
+                    "is_active": False,
+                })
+
             if count_revision:
                 self.revision += 1
 

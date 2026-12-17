@@ -43,11 +43,16 @@ BASE_TICK_INTERVAL = 0.5
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     registry = ModelRegistry(device="cpu")
-    application.state.model_registry = registry
-    application.state.adapter_factory = SchedulerAdapterFactory(registry)
-    application.state.monitor = LiveMonitor()
+
     try:
+        application.state.model_registry = registry
+        application.state.adapter_factory = SchedulerAdapterFactory(
+            registry
+        )
+        application.state.monitor = LiveMonitor()
+
         yield
+
     finally:
         registry.clear_cache()
 
@@ -434,16 +439,34 @@ async def websocket_endpoint(websocket: WebSocket):
         adapter_factory=websocket.app.state.adapter_factory
     )
 
-    monitor = websocket.app.state.monitor
-    session_id = monitor.connect(controller.get_state())
+    session_id: str | None = None
 
     try:
-        await LiveSession(websocket, controller, monitor, session_id).run()
+        monitor = websocket.app.state.monitor
+        session_id = monitor.connect(
+            controller.get_state()
+        )
+
+        await LiveSession(
+            websocket,
+            controller,
+            monitor,
+            session_id,
+        ).run()
+
     except WebSocketDisconnect:
         pass
+
     finally:
-        monitor.disconnect(session_id)
         try:
-            controller.close()
-        except SimulationControllerError:
-            LOGGER.exception("Failed to clean up WebSocket simulation.")
+            if session_id is not None:
+                monitor.disconnect(session_id)
+
+        finally:
+            try:
+                controller.close()
+
+            except SimulationControllerError:
+                LOGGER.exception(
+                    "Failed to clean up WebSocket simulation."
+                )

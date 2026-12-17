@@ -239,7 +239,19 @@ class ModelRegistry:
                     "match the environment."
                 )
 
-        finally:
+        except BaseException as error:
+            try:
+                env.close()
+
+            except Exception as cleanup_error:  # noqa: BLE001
+                raise RuntimeError(
+                    f"{error}; cleanup failed: "
+                    f"{cleanup_error}"
+                ) from error
+
+            raise
+
+        else:
             env.close()
 
         self._cache[model_id] = model

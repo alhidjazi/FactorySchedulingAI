@@ -1,10 +1,10 @@
 # AI-Based Dynamic Factory Production Scheduling
 
-![Tests](https://img.shields.io/badge/tests-686%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
+![Tests](https://img.shields.io/badge/tests-852%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
 
-**Last verified: December 15, 2026 (686 passing Python tests after live bridge integration; post-dashboard regression pending)**
+**Last verified: December 17–18, 2026 — 852 passing Python tests (42.43 seconds).**
 
-**Current milestone:** Live Python–Unity WebSocket integration and browser analytics demonstrated; Standard and Combined exports reviewed. **Next:** Industrial Unity visualization verification, consistent-checkpoint experiments, final regression and standalone build. See [December 15 development update](#development-update--december-15-2026) for today's detailed results and [December 14 checkpoint](#development-update--december-14-2026) for historical backend work.
+**Current milestone:** Python–Unity live bridge and browser analytics integrated; lifecycle, resource ownership and server exception handling hardened. **Next:** Real resource failure integration tests (17 planned). See [December 17–18 development update](#development-update--december-1718-2026) for the current checkpoint and [December 15 update](#development-update--december-15-2026) for historical live experiment results.
 
 ## Research Project
 
@@ -454,7 +454,7 @@ The reward is `-(elapsed_time + newly_completed_job_tardiness) / time_scale`. Me
 
 ## 6. Testing and Code Quality
 
-**Latest user-confirmed: December 15, 2026 — 686 passed in 16.09 seconds after live bridge integration.** The dashboard patch adds follow-up tests; the complete post-dashboard suite remains to be rerun.
+**Latest user-confirmed: December 17–18, 2026 — 852 passed in 42.43 seconds.** The post-dashboard baseline of 697 tests was verified before adding 155 regression cases. Ruff, compilation, dependency integrity, dashboard JavaScript syntax and Git whitespace checks passed. See the latest development update for the full breakdown.
 
 The table below is the historical December 13 checkpoint (128 tests), not the current suite. See the development update for the latest breakdown.
 
@@ -755,7 +755,8 @@ SPT imitation reduced mean total tardiness by 40.1% against FIFO and 37.4% again
 | 10.7 | Held-out evaluation and paired statistical analysis | Completed |
 | 11 | Advanced manufacturing scenarios and robustness | Implemented and tested; final experimental interpretation pending |
 | 12 | Unity live and replay visualization | Live integration demonstrated; industrial redesign and standalone build pending verification |
-| 12.1 | Browser analytics | Live dashboard and CSV/JSON exports demonstrated; complete regression pending |
+| 12.1 | Browser analytics | Live dashboard and CSV/JSON exports demonstrated; Python regression passed; advanced analytics pending |
+| 12.2 | Bridge lifecycle and resource hardening | In progress; 852 tests passed; real resource failure integration next |
 | 13 | Final research documentation | In progress; final research interpretation, reproducible setup and release validation pending |
 
 Phase 10.6 evaluated the 10k and 50k training budgets across multiple model seeds. SPT initialization substantially reduced validation tardiness relative to random initialization. Phase 10.7 used the imitation checkpoint for each model seed. A verified dependency lock remains planned.
@@ -768,7 +769,7 @@ The current model is restricted to 10x3: observation/action dimensions are 109/3
 
 Python remains responsible for scheduling and experimental data. Unity provides interactive factory visualization and lifecycle controls, while a separate browser dashboard observes the same run and provides real-time charts, event-derived Gantt timelines and CSV/JSON exports.
 
-The live mode has been exercised with the four algorithms and standard/combined conditions. The industrial visualization and Unity analytics expansion is prepared as a patch requiring local verification. Refer to the December 15 development update for architecture, validated runs, launch instructions and limitations.
+The live mode has been exercised with the four algorithms and standard/combined conditions. The industrial visualization and Unity analytics expansion is prepared as a patch requiring local verification. Refer to the December 15 development update for architecture, validated runs and launch instructions, and the December 17–18 update for the latest backend validation. Unity compilation and standalone build remain separate acceptance tasks.
 
 ## 12. Research Methodology
 
@@ -802,9 +803,9 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Research Project:** AI-Based Dynamic Factory Production Scheduling Using Reinforcement Learning
 
-**Current Milestone** — Live Python–Unity and browser integration demonstrated
+**Current Milestone** — Live bridge lifecycle and resource hardening; 852 passing tests
 
-**Next Milestone** — Industrial Unity enhancement validation and final delivery checks
+**Next Milestone** — Real resource failure integration, followed by deterministic speed validation and advanced telemetry
 
 **Research Approach:** Simulation-Based Experimental Research
 
@@ -817,9 +818,200 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 **Visualization Platform:** Unity live and replay; local browser analytics
 ---
 
+# Development Update — December 17–18, 2026
+
+> Latest verified development checkpoint. The earlier research roadmap uses Phase 11 for manufacturing robustness; the current engineering workstream uses Phase 11 for live bridge hardening (Phase 12.2 in the consolidated roadmap). These are separate numbering schemes.
+
+## 1. Executive summary
+
+The development session focused on lifecycle consistency, resource ownership, asynchronous task cleanup and exception safety in the live Python bridge. The post-dashboard baseline of 697 passing tests was verified and expanded to 852. No scheduling algorithm, reward function, scenario generator or trained PPO weights were redesigned during this session.
+
+| Indicator | Verified checkpoint |
+|---|---:|
+| Initial passing tests | 697 |
+| Current passing tests | 852 |
+| Additional test cases | 155 |
+| Test count growth | 22.24% |
+| Corrected production issues | 6 |
+| New test modules | 9 |
+| Full suite duration | 42.43 s |
+
+Test count growth is not measured code coverage.
+
+## 2. Architecture and lifecycle audit
+
+Reviewed the WebSocket protocol, controller, monitor, scheduler adapters, model registry, browser dashboard and Unity client structure. Python remains authoritative for simulation timestamps, decisions, events and final KPIs. Each WebSocket session owns its controller and simulation resources; the application owns the shared lazy CPU PPO model cache. The browser is a read-only observer.
+
+Archived runs now follow a consistent lifecycle contract:
+
+| Event | Archived status | End reason |
+|---|---|---|
+| Normal completion | completed | completed |
+| Manual stop | stopped | stopped |
+| Active reset | stopped | reset |
+| Active disconnection | stopped | disconnected |
+| Simulation failure | error | error |
+
+Interrupted archived runs are terminal and inactive; completed metrics and recorded traces are preserved. Historical readiness fields are snapshots rather than an indication that a disconnected run can resume.
+
+## 3. Production corrections
+
+| Issue | Module | Correction |
+|---|---|---|
+| Lifecycle consistency | `bridge/monitor.py` | Normalize active archived runs after reset/disconnect |
+| BRIDGE-PPO-001 | `bridge/adapters/ppo.py` | Preserve primary initialization and secondary cleanup error information |
+| BRIDGE-REG-001 | `bridge/model_registry.py` | Preserve validation and cleanup error information; do not cache failed validations |
+| BRIDGE-SRV-001 | `bridge/server.py` | Attempt controller cleanup even when monitor disconnection fails |
+| BRIDGE-SRV-002 | `bridge/server.py` | Protect controller cleanup when monitor connection fails |
+| BRIDGE-SRV-003 | `bridge/server.py` | Protect model cache cleanup during partial application startup failure |
+
+All six corrections are covered by regression tests. A cleanup attempt is not a guarantee that a failing cleanup operation succeeds. Primary exception masking during monitor cleanup remains under investigation.
+
+## 4. Resource ownership and validation
+
+| Area | Validated behavior |
+|---|---|
+| Adapters | Engine, PPO environment and observation reference release; repeated runs; isolation |
+| Controller | Reset, close, reconfiguration, initialization and step failures, truncation and recovery |
+| WebSocket | Idle/running/paused disconnect, repeated connections, independent sessions |
+| Async tasks | Receive cancellation and completion, receive/command/tick/send exceptions, concurrent session isolation |
+| Model registry | Temporary environment cleanup, failed validation, cache reuse and invalidation |
+| Application lifespan | Startup, shutdown, multiple cached models, repeated lifespans, exception cleanup and restart isolation |
+| Server failure injection | Monitor connection/disconnection and partial startup failures; cleanup and recovery paths |
+
+Weak references and explicit garbage collection validate tracked Python object lifetimes. Shared PPO models are intentionally retained across individual runs and released from the cache at application shutdown. Async tests use controlled transports and verify pending receive tasks within the event loop; debug mode and RuntimeWarning-as-error checks also passed.
+
+## 5. Test suite evolution
+
+| Milestone | Passing tests | Added |
+|---|---:|---:|
+| Post-dashboard baseline | 697 | — |
+| Run lifecycle consistency | 706 | 9 |
+| Lifecycle integration | 717 | 11 |
+| Adapter resource cleanup | 733 | 16 |
+| Controller resource cleanup | 762 | 29 |
+| Failure injection | 781 | 19 |
+| Truncation and registry validation | 797 | 16 |
+| WebSocket resource cleanup | 815 | 18 |
+| Async task cleanup | 826 | 11 |
+| Application lifespan | 838 | 12 |
+| Server exception hardening | 852 | 14 |
+| **Total** | **852** | **155** |
+
+```mermaid
+xychart-beta
+    title "Bridge hardening — verified test suite growth"
+    x-axis ["Start", "Lifecycle", "Integration", "Adapter", "Controller", "Failure", "Registry", "WebSocket", "Async", "Lifespan", "Server"]
+    y-axis "Passing tests" 0 --> 900
+    line [697, 706, 717, 733, 762, 781, 797, 815, 826, 838, 852]
+```
+
+### New regression modules
+
+| File | Test cases |
+|---|---:|
+| `tests/test_bridge_run_lifecycle.py` | 9 |
+| `tests/test_bridge_lifecycle_integration.py` | 11 |
+| `tests/test_bridge_resource_cleanup.py` | 16 |
+| `tests/test_bridge_controller_cleanup.py` | 29 |
+| `tests/test_bridge_failure_cleanup.py` | 32 |
+| `tests/test_bridge_websocket_cleanup.py` | 18 |
+| `tests/test_bridge_async_cleanup.py` | 11 |
+| `tests/test_bridge_server_lifespan.py` | 12 |
+| `tests/test_bridge_server_failure.py` | 14 |
+
+The existing `tests/test_bridge_model_registry.py` was extended by three cases (25 to 28), bringing the total increase to 155.
+
+## 6. Scheduling regression consistency
+
+Existing automatic completion reference scenarios continued to pass:
+
+| Scheduler | Reference makespan | Status |
+|---|---:|---|
+| FIFO | 87.98 | Passed |
+| SPT | 76.25 | Passed |
+| EDD | 82.98 | Passed |
+| MaskablePPO (`protocol_seed42_50k`) | 97.25 | Passed |
+
+Controller–adapter equivalence, decision/event stream consistency, scaled baseline execution and real PPO inference regression tests passed. Real-model equivalence covers three checkpoints, three scenario seeds (42, 123, 2026), and Standard/Combined conditions (18 configurations). These are software regression results, not new scientific benchmark estimates or evidence of PPO superiority. Historical held-out and interactive experiment results are retained below.
+
+## 7. Quality gate and reproduction
+
+```bash
+cd ~/Projects/FactorySchedulingAI
+source .venv-cuda-test/bin/activate
+
+ruff check . && \\
+python -m compileall -q bridge/ tests/ && \\
+python -m pip check && \\
+node --check bridge/dashboard/dashboard.js && \\
+python -m pytest -q && \\
+git diff --check
+```
+
+| Check | Result |
+|---|---|
+| Ruff | Passed |
+| Python compilation | Passed |
+| Dependency integrity | No broken requirements |
+| Dashboard JavaScript syntax | Passed |
+| Full pytest suite | 852 passed in 42.43 s |
+| Git whitespace validation | Passed |
+
+Real-model tests require the local trained checkpoints. Review actual test output and skips when reproducing on a different machine.
+
+## 8. Engineering workstream roadmap
+
+| Engineering phase | Status |
+|---|---|
+| 11.1 Project health check | Completed |
+| 11.2 Architecture and protocol audit | Completed |
+| 11.3.1 Run lifecycle consistency | Completed |
+| 11.3.2 Disconnect, reset and stop | Completed |
+| 11.3.3.1 Resource ownership audit | Completed |
+| 11.3.3.2 Adapter cleanup | Completed |
+| 11.3.3.3 Controller cleanup | Completed |
+| 11.3.3.4 Failure and exception cleanup | Completed |
+| 11.3.3.5.1 Server ownership audit | Completed |
+| 11.3.3.5.2 WebSocket cleanup | Completed |
+| 11.3.3.5.3 Async task cleanup | Completed |
+| 11.3.3.5.4 Server lifespan and cache | Completed |
+| 11.3.3.5.5 Server failure injection and recovery | In progress |
+| 11.3.3.5.5.6.1 Real resource integration source audit | Completed |
+| 11.3.3.5.5.6.2 Real resource failure integration tests | Next |
+| 11.3.3.5.6 Final server regression | Pending |
+| 11.3.3.6 Final resource regression | Pending |
+| 11.3.4 Deterministic speed independence | Pending |
+| 11.3.5 Final lifecycle regression | Pending |
+| 11.4 Advanced real-time telemetry | Pending |
+| 11.5 Advanced dashboard analytics | Pending |
+| 11.6 Persistent experiment repository | Pending |
+| 11.7 Unity and dashboard synchronization | Pending |
+| 11.8 End-to-end integration testing | Pending |
+| 11.9 Documentation and release validation | Pending |
+
+## 9. Next session — real resource failure integration
+
+Resume at **11.3.3.5.5.6.2**. Planned module: `tests/test_bridge_server_resource_failure.py`.
+
+Seventeen integration cases are planned, covering real controller/adapter cleanup during monitor and receive failures, PPO environment and observation release, shared cache preservation, recovery, concurrent session isolation, repeated failures and primary/secondary exception preservation.
+
+The conditional next target is **869 passing tests** (852 + 17). These cases have not yet been implemented or validated at this checkpoint. Use failure injection and RED/GREEN validation before making further production changes.
+
+## 10. Remaining limitations
+
+- Python reference and async task tests do not establish exhaustive native RAM or GPU memory leak elimination.
+- Actual Uvicorn process shutdown and deterministic equivalence across playback speeds require further validation.
+- Monitor history remains bounded, process-local and in-memory; persistence and advanced live KPI telemetry are planned.
+- Unity industrial visualization, compilation/runtime acceptance and standalone build require separate local verification.
+- Matched-checkpoint live exports, final statistical interpretation and clean-environment reproducibility remain research/delivery tasks.
+- Git commit and remote publication must be verified separately; this documentation records the tested local checkpoint.
+
+---
+
 # Development Update — December 15, 2026
 
-> Current development checkpoint for FactorySchedulingAI. The December 14 record further below is retained as a historical snapshot, including its original test counts and roadmap. Today's update supersedes that roadmap.
+> Historical checkpoint for December 15. Original test counts, results and pending tasks are retained as recorded on that date. See the December 17–18 update above for current status.
 
 ## 1. Executive summary and delivery status
 
@@ -1228,7 +1420,7 @@ Priority is to complete the delivery-ready application and validation rather tha
 
 # Development Update — December 14, 2026
 
-> Historical checkpoint recorded on December 14. Its status, figures, pending milestones and target architecture describe that day only; see the December 15 update above for the current state.
+> Historical checkpoint recorded on December 14. Its status, figures, pending milestones and target architecture describe that day only; see the December 17–18 update above for the current state.
 
 ## Current Project Status
 
