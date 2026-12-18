@@ -1,10 +1,10 @@
 # AI-Based Dynamic Factory Production Scheduling
 
-![Tests](https://img.shields.io/badge/tests-852%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
+![Tests](https://img.shields.io/badge/tests-869%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
 
-**Last verified: December 17–18, 2026 — 852 passing Python tests (42.43 seconds).**
+**Last verified: December 18, 2026 — 869 passing Python tests (47.97 seconds).**
 
-**Current milestone:** Python–Unity live bridge and browser analytics integrated; lifecycle, resource ownership and server exception handling hardened. **Next:** Real resource failure integration tests (17 planned). See [December 17–18 development update](#development-update--december-1718-2026) for the current checkpoint and [December 15 update](#development-update--december-15-2026) for historical live experiment results.
+**Current milestone:** Python–Unity live bridge and browser analytics integrated; lifecycle, resource ownership and server exception handling hardened. Real resource failure integration completed (17 tests). **Next:** Final server regression, followed by final resource regression and deterministic speed independence. See [December 17–18 development update](#development-update--december-1718-2026) for the current checkpoint and [December 15 update](#development-update--december-15-2026) for historical live experiment results.
 
 ## Research Project
 
@@ -126,6 +126,7 @@ FactorySchedulingAI/
 │   ├── test_rl_env.py
 │   ├── test_ppo_evaluation.py
 │   ├── test_compare_schedulers.py
+│   ├── test_bridge_server_resource_failure.py
 │   └── ...
 ├── logs/
 ├── models/
@@ -454,7 +455,7 @@ The reward is `-(elapsed_time + newly_completed_job_tardiness) / time_scale`. Me
 
 ## 6. Testing and Code Quality
 
-**Latest user-confirmed: December 17–18, 2026 — 852 passed in 42.43 seconds.** The post-dashboard baseline of 697 tests was verified before adding 155 regression cases. Ruff, compilation, dependency integrity, dashboard JavaScript syntax and Git whitespace checks passed. See the latest development update for the full breakdown.
+**Latest user-confirmed: December 18, 2026 — 869 passed in 47.97 seconds.** The post-dashboard baseline of 697 tests was expanded by 172 regression cases. The latest 17 real resource failure integration cases passed three consecutive runs (51/51 executions). Ruff, full Python compilation, dependency integrity and Git whitespace checks passed. Dashboard JavaScript syntax passed at the preceding checkpoint. See the latest development update for the full breakdown.
 
 The table below is the historical December 13 checkpoint (128 tests), not the current suite. See the development update for the latest breakdown.
 
@@ -756,7 +757,7 @@ SPT imitation reduced mean total tardiness by 40.1% against FIFO and 37.4% again
 | 11 | Advanced manufacturing scenarios and robustness | Implemented and tested; final experimental interpretation pending |
 | 12 | Unity live and replay visualization | Live integration demonstrated; industrial redesign and standalone build pending verification |
 | 12.1 | Browser analytics | Live dashboard and CSV/JSON exports demonstrated; Python regression passed; advanced analytics pending |
-| 12.2 | Bridge lifecycle and resource hardening | In progress; 852 tests passed; real resource failure integration next |
+| 12.2 | Bridge lifecycle and resource hardening | In progress; 869 tests passed; real resource failure integration completed; final server regression next |
 | 13 | Final research documentation | In progress; final research interpretation, reproducible setup and release validation pending |
 
 Phase 10.6 evaluated the 10k and 50k training budgets across multiple model seeds. SPT initialization substantially reduced validation tardiness relative to random initialization. Phase 10.7 used the imitation checkpoint for each model seed. A verified dependency lock remains planned.
@@ -803,9 +804,9 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Research Project:** AI-Based Dynamic Factory Production Scheduling Using Reinforcement Learning
 
-**Current Milestone** — Live bridge lifecycle and resource hardening; 852 passing tests
+**Current Milestone** — Real resource failure integration completed; 869 passing tests
 
-**Next Milestone** — Real resource failure integration, followed by deterministic speed validation and advanced telemetry
+**Next Milestone** — Final server regression (11.3.3.5.6), final resource regression, deterministic speed validation and advanced telemetry
 
 **Research Approach:** Simulation-Based Experimental Research
 
@@ -824,17 +825,17 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 ## 1. Executive summary
 
-The development session focused on lifecycle consistency, resource ownership, asynchronous task cleanup and exception safety in the live Python bridge. The post-dashboard baseline of 697 passing tests was verified and expanded to 852. No scheduling algorithm, reward function, scenario generator or trained PPO weights were redesigned during this session.
+The development session focused on lifecycle consistency, resource ownership, asynchronous task cleanup and exception safety in the live Python bridge. The post-dashboard baseline of 697 passing tests was verified and expanded to 869, including 17 real resource failure integration cases added on December 18. No scheduling algorithm, reward function, scenario generator or trained PPO weights were redesigned during this session.
 
 | Indicator | Verified checkpoint |
 |---|---:|
 | Initial passing tests | 697 |
-| Current passing tests | 852 |
-| Additional test cases | 155 |
-| Test count growth | 22.24% |
+| Current passing tests | 869 |
+| Additional test cases | 172 |
+| Test count growth | 24.68% |
 | Corrected production issues | 6 |
-| New test modules | 9 |
-| Full suite duration | 42.43 s |
+| New test modules | 10 |
+| Full suite duration | 47.97 s |
 
 Test count growth is not measured code coverage.
 
@@ -896,14 +897,15 @@ Weak references and explicit garbage collection validate tracked Python object l
 | Async task cleanup | 826 | 11 |
 | Application lifespan | 838 | 12 |
 | Server exception hardening | 852 | 14 |
-| **Total** | **852** | **155** |
+| Real resource failure integration | 869 | 17 |
+| **Total** | **869** | **172** |
 
 ```mermaid
 xychart-beta
     title "Bridge hardening — verified test suite growth"
-    x-axis ["Start", "Lifecycle", "Integration", "Adapter", "Controller", "Failure", "Registry", "WebSocket", "Async", "Lifespan", "Server"]
+    x-axis ["Start", "Lifecycle", "Integration", "Adapter", "Controller", "Failure", "Registry", "WebSocket", "Async", "Lifespan", "Server", "Real failures"]
     y-axis "Passing tests" 0 --> 900
-    line [697, 706, 717, 733, 762, 781, 797, 815, 826, 838, 852]
+    line [697, 706, 717, 733, 762, 781, 797, 815, 826, 838, 852, 869]
 ```
 
 ### New regression modules
@@ -919,8 +921,9 @@ xychart-beta
 | `tests/test_bridge_async_cleanup.py` | 11 |
 | `tests/test_bridge_server_lifespan.py` | 12 |
 | `tests/test_bridge_server_failure.py` | 14 |
+| `tests/test_bridge_server_resource_failure.py` | 17 |
 
-The existing `tests/test_bridge_model_registry.py` was extended by three cases (25 to 28), bringing the total increase to 155.
+The existing `tests/test_bridge_model_registry.py` was extended by three cases (25 to 28), bringing the total increase to 172 including the latest integration module.
 
 ## 6. Scheduling regression consistency
 
@@ -954,8 +957,9 @@ git diff --check
 | Ruff | Passed |
 | Python compilation | Passed |
 | Dependency integrity | No broken requirements |
-| Dashboard JavaScript syntax | Passed |
-| Full pytest suite | 852 passed in 42.43 s |
+| Dashboard JavaScript syntax | Passed at preceding checkpoint |
+| Full pytest suite | 869 passed in 47.97 s |
+| Real resource failure stability | 17/17 passed in each of three runs |
 | Git whitespace validation | Passed |
 
 Real-model tests require the local trained checkpoints. Review actual test output and skips when reproducing on a different machine.
@@ -978,8 +982,8 @@ Real-model tests require the local trained checkpoints. Review actual test outpu
 | 11.3.3.5.4 Server lifespan and cache | Completed |
 | 11.3.3.5.5 Server failure injection and recovery | In progress |
 | 11.3.3.5.5.6.1 Real resource integration source audit | Completed |
-| 11.3.3.5.5.6.2 Real resource failure integration tests | Next |
-| 11.3.3.5.6 Final server regression | Pending |
+| 11.3.3.5.5.6.2 Real resource failure integration tests | Completed |
+| 11.3.3.5.6 Final server regression | Next |
 | 11.3.3.6 Final resource regression | Pending |
 | 11.3.4 Deterministic speed independence | Pending |
 | 11.3.5 Final lifecycle regression | Pending |
@@ -990,13 +994,68 @@ Real-model tests require the local trained checkpoints. Review actual test outpu
 | 11.8 End-to-end integration testing | Pending |
 | 11.9 Documentation and release validation | Pending |
 
-## 9. Next session — real resource failure integration
+## 9. Real resource failure integration — December 18, 2026
 
-Resume at **11.3.3.5.5.6.2**. Planned module: `tests/test_bridge_server_resource_failure.py`.
+**Engineering phase 11.3.3.5.5.6.2: Completed.**
 
-Seventeen integration cases are planned, covering real controller/adapter cleanup during monitor and receive failures, PPO environment and observation release, shared cache preservation, recovery, concurrent session isolation, repeated failures and primary/secondary exception preservation.
+Added `tests/test_bridge_server_resource_failure.py` with 17 integration cases using the FastAPI WebSocket test interface and real scheduling resources. Failure injection targets selected operations rather than replacing the entire scheduling stack with fake adapters. No production source changes were required for this increment.
 
-The conditional next target is **869 passing tests** (852 + 17). These cases have not yet been implemented or validated at this checkpoint. Use failure injection and RED/GREEN validation before making further production changes.
+| Group | Scope | Passing cases |
+|---|---|---:|
+| A | FIFO, SPT and EDD runner initialization and step failures | 6 |
+| B | PPO environment reset, model inference, environment step and cleanup failures | 4 |
+| C | Recovery, automatic tick failure, monitor consistency, repeated failure cycles, concurrent isolation and shared model cache preservation | 7 |
+| **Total** | | **17** |
+
+The tests exercise structured failure responses, terminal ERROR state, release of tracked simulation resources, preservation of primary and secondary exception information, recovery on the same connection, archived run consistency and isolation of healthy sessions. Shared PPO models are retained intentionally by the application cache. The repeated-cycle case exercises all four schedulers.
+
+### Final validation
+
+| Check | Result |
+|---|---|
+| Full collection | 869 tests in 2.36 s |
+| Full regression | 869 passed in 47.97 s |
+| Ruff | All checks passed |
+| Full Python compilation | Passed |
+| Dependency integrity | No broken requirements found |
+| Git whitespace checks | Passed, including new test file |
+
+| Stability run | Passed | Duration |
+|---|---:|---:|
+| 1 | 17/17 | 9.15 s |
+| 2 | 17/17 | 9.30 s |
+| 3 | 17/17 | 9.12 s |
+| **Total** | **51/51** | **27.57 s** |
+
+Mean stability-run duration: 9.19 s. No failures were observed in these three runs. These results do not establish exhaustive race-freedom or native memory leak elimination.
+
+```mermaid
+xychart-beta
+    title "Real resource failure integration - stability runs"
+    x-axis ["Run 1", "Run 2", "Run 3"]
+    y-axis "Duration (seconds)" 0 --> 12
+    bar [9.15, 9.30, 9.12]
+```
+
+### Reproduction
+
+```bash
+python -m pytest tests/test_bridge_server_resource_failure.py -v --tb=long
+ruff check .
+python -m compileall -q factory_sim/ baselines/ rl_env/ agents/ experiments/ bridge/ tests/
+python -m pip check
+python -m pytest -q --tb=short
+for run in 1 2 3; do
+    python -m pytest tests/test_bridge_server_resource_failure.py -q --tb=short || break
+done
+git diff --check
+```
+
+The local validation was performed on branch `main`, based on commit `c50bc07` (`fix(bridge): harden lifecycle, resource cleanup and exception safety`). At validation time the new test module was untracked and the existing tracked files were unchanged. Publication is a separate step.
+
+### Next engineering checkpoint
+
+Resume at **11.3.3.5.6 — Final server regression**. Consolidate server acceptance and review remaining failure paths before closing the resource-hardening workstream. Then proceed to 11.3.3.6 final resource regression and 11.3.4 deterministic speed independence. The successful full Python regression does not replace these separate acceptance tasks or real Unity/network validation.
 
 ## 10. Remaining limitations
 
