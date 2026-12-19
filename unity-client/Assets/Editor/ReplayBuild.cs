@@ -36,12 +36,7 @@ public static class ReplayBuild
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             EditorSceneManager.SaveScene(scene, scenePath);
         }
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
-        PlayerSettings.productName = "Factory Replay";
-        PlayerSettings.companyName = "FactorySchedulingAI";
-        PlayerSettings.defaultScreenWidth = 1440;
-        PlayerSettings.defaultScreenHeight = 900;
-        PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+        // Build the replay scene without changing the live application's project settings.
         string buildPath = ReadOption("-replay-build-path");
         if (string.IsNullOrWhiteSpace(buildPath))
             throw new ArgumentException("-replay-build-path is required");

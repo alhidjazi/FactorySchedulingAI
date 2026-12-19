@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/FactoryLive.unity
+    guid: cd43d9548fe2aa59fb6131f5f5e6e063
+  - enabled: 0
     path: Assets/Scenes/FactoryReplay.unity
     guid: 76a25720db332f11fa8fb8ca243a288d
   m_configObjects: {}
