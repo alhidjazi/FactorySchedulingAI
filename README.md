@@ -1,10 +1,16 @@
 # AI-Based Dynamic Factory Production Scheduling
 
-![Tests](https://img.shields.io/badge/tests-869%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
+![Tests](https://img.shields.io/badge/tests-1359%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
 
-**Last verified: December 18, 2026 — 869 passing Python tests (47.97 seconds).**
+**Last verified: December 19, 2026 — 1,359 passing Python tests and 21 passing subtests (68.68 seconds).**
 
-**Current milestone:** Python–Unity live bridge and browser analytics integrated; lifecycle, resource ownership and server exception handling hardened. Real resource failure integration completed (17 tests). **Next:** Final server regression, followed by final resource regression and deterministic speed independence. See [December 17–18 development update](#development-update--december-1718-2026) for the current checkpoint and [December 15 update](#development-update--december-15-2026) for historical live experiment results.
+**Current milestone:** Academic C10.1–C10.9 completed: 180 official comparison runs, 270 baseline scalability runs, six statistical tables, ten publication-oriented figures (20 graphical files), and deterministic same-environment reproduction verified. The Python–Unity live bridge, browser analytics and final server regression remain integrated for the tested local scope.
+
+**Next:** C10.10 documentation and Git publication; preserve the local scientific artifacts; prioritize Unity acceptance and academic submission with the remaining course requirements and scientific limitations explicitly documented.
+
+**Project status:** Working research and interactive simulation prototype. The nominal 10×3 trained PPO comparison is complete and SPT outperforms the evaluated policies. Required scaled PPO/robustness and reward ablation, Unity standalone acceptance, and academic submission remain open. The older engineering cache checklist remains separate (C01–C09 verified).
+
+**Documentation navigation:** [Current roadmap](#10-development-roadmap) · [December 19 academic evaluation, results and reproduction](#81-c10-academic-evaluation--december-19-2026) · [Previous engineering checkpoint](#development-update--december-18-2026-final-server-and-resource-regression) · [Historical imitation results](#phase-107--held-out-test-results) · [Historical bridge hardening](#development-update--december-1718-2026) · [Historical live results](#development-update--december-15-2026).
 
 ## Research Project
 
@@ -49,6 +55,7 @@ The main objectives of this research are:
 - Compare reinforcement learning against classical scheduling approaches using quantitative performance metrics.
 - Investigate the robustness and statistical significance of scheduling performance differences.
 - Evaluate the generalization capability of the trained policy across unseen production scenarios.
+- Verify live integration, deterministic execution, resource ownership and repeatable process-level resource use independently of scientific scheduling performance.
 
 ## 3. Technology Stack
 
@@ -70,6 +77,8 @@ The main objectives of this research are:
 | Ruff | Code quality and linting |
 | FastAPI / Uvicorn | WebSocket server infrastructure |
 | Pydantic | Bridge schema validation |
+| websockets / httpx2 | Real network transport and FastAPI/Starlette test transport |
+| Linux procfs | Process resource measurements (RSS/PSS/USS, swap, threads and descriptors) |
 | Unity 6.3 LTS / C# | Live factory visualization, controls, agent inspection and offline replay |
 | HTML / CSS / JavaScript | Local real-time analytics dashboard, charts and result exports |
 
@@ -80,7 +89,11 @@ The GPU validation environment has been tested with:
 | Component | Configuration |
 |---|---|
 | Operating System | Ubuntu 26.04.1 |
-| Python | 3.11 |
+| Python | 3.11.9 |
+| CPU | Intel Core i7-7700HQ (4 cores / 8 threads) |
+| RAM | Approximately 16 GB |
+| Linux kernel | 7.0.0-48-generic (resource experiments) |
+| Node.js | v22.24.0 |
 | GPU | NVIDIA GeForce GTX 1050 Ti |
 | GPU Compute Capability | 6.1 |
 | PyTorch | 2.14.1+cu126 |
@@ -95,7 +108,7 @@ The GPU validation environment has been tested with:
 | Ruff | 0.17.7 |
 | Pytest | 9.2.0 |
 
-**Hardware consideration:** The GTX 1050 Ti has Compute Capability 6.1. GPU compatibility depends on the installed PyTorch build and its supported CUDA architectures. CUDA functionality has been verified using a compatible test environment.
+**Hardware consideration:** The GTX 1050 Ti has Compute Capability 6.1. GPU compatibility depends on the installed PyTorch build and its supported CUDA architectures. CUDA functionality has been verified using a compatible test environment. Live bridge inference and all resource/cache benchmarks use the CPU; idle GPU observations are not GPU memory stress tests.
 
 ## 4. Project Architecture
 
@@ -118,7 +131,27 @@ FactorySchedulingAI/
 │   ├── analyze_results.py
 │   ├── statistical_tests.py
 │   ├── plot_results.py
-│   └── compare_schedulers.py
+│   ├── compare_schedulers.py
+│   ├── seed_splits.py
+│   ├── academic_comparison/  # Frozen multi-model academic experiment pipeline
+│   │   ├── __init__.py
+│   │   ├── protocol.py
+│   │   ├── benchmark_runner.py
+│   │   ├── result_validation.py
+│   │   ├── aggregation.py
+│   │   ├── execution.py
+│   │   ├── scalability.py
+│   │   ├── statistical_analysis.py
+│   │   └── visualization.py
+│   └── resource_benchmarks/   # Linux process measurements and real network workloads
+│       ├── __init__.py
+│       ├── resource_monitor.py
+│       ├── websocket_runner.py
+│       ├── benchmark_baselines.py
+│       ├── benchmark_ppo.py
+│       ├── analyze_resources.py
+│       ├── analyze_ppo_resources.py
+│       └── compare_resources.py
 ├── factory_sim/               # Domain models, simulation and metrics
 ├── rl_env/
 │   └── factory_env.py
@@ -127,6 +160,15 @@ FactorySchedulingAI/
 │   ├── test_ppo_evaluation.py
 │   ├── test_compare_schedulers.py
 │   ├── test_bridge_server_resource_failure.py
+│   ├── test_resource_monitor.py
+│   ├── test_academic_protocol.py
+│   ├── test_academic_benchmark_runner.py
+│   ├── test_academic_result_validation.py
+│   ├── test_academic_aggregation.py
+│   ├── test_academic_execution.py
+│   ├── test_academic_scalability.py
+│   ├── test_academic_statistical_analysis.py
+│   ├── test_academic_visualization.py
 │   └── ...
 ├── logs/
 ├── models/
@@ -139,6 +181,12 @@ FactorySchedulingAI/
 │   ├── statistical_tests.csv
 │   ├── friedman_tests.csv
 │   ├── figures/
+│   ├── resource_benchmarks/   # Local raw data, analysis reports and figures
+│   ├── c10_comparative/
+│   ├── c10_scalability/
+│   ├── c10_statistical/
+│   ├── c10_visualization/
+│   ├── c10_reproducibility/
 │   └── ppo_evaluation/
 │       ├── ppo_smoke_test.csv
 │       ├── ppo_10x3.csv
@@ -153,7 +201,28 @@ FactorySchedulingAI/
 └── README.md
 ```
 
-*Note: The architecture illustrates the main project modules. Additional files and subdirectories may exist as development progresses.*
+*Note: The architecture illustrates the main project modules. Additional files and subdirectories may exist as development progresses. Resource results and model files are local experiment artifacts, not automatically tracked in Git.*
+
+```mermaid
+flowchart LR
+    U["Unity live client"] <-->|"WebSocket protocol 1.0"| W["FastAPI / Uvicorn"]
+    R["Resource benchmark runner"] <-->|"Real WebSocket"| W
+    W --> C["Per-session SimulationController"]
+    C --> A["SchedulerAdapterFactory"]
+    A --> B["BaselineAdapter / SchedulingRunner"]
+    A --> P["PPOAdapter / FactoryEnv"]
+    M["Application-owned CPU ModelRegistry"] --> P
+    B --> S["Authoritative SimPy engine"]
+    P --> S
+    C --> H["LiveMonitor: bounded archive"]
+    H --> D["Read-only HTTP API / dashboard"]
+    H --> R
+    X["Linux procfs resource monitor"] --> R
+    R --> O["CSV/JSON samples and result metadata"]
+    O --> V["Statistics and PNG/SVG analysis"]
+```
+
+Python owns scheduling and simulation time. Each live connection owns its controller, while the application owns shared cached models. The Linux resource monitor observes the server process externally. Unity and the browser do not run duplicate scheduling engines.
 
 ## 5. Implemented Components
 
@@ -434,7 +503,7 @@ The reward is `-(elapsed_time + newly_completed_job_tardiness) / time_scale`. Me
 
 ### Phase 10: Reinforcement Learning Experimental Evaluation
 
-**Status: Held-out evaluation completed**
+**Status: Nominal trained-policy 10×3 evaluation and paired statistical analysis completed (C10, December 19). Historical SPT-imitation evaluation is separate; expanded robustness and scaled-policy research remain pending.**
 
 | Subphase | Deliverable | Status |
 |---|---|---|
@@ -447,15 +516,42 @@ The reward is `-(elapsed_time + newly_completed_job_tardiness) / time_scale`. Me
 | 10.4.1 | 23 comparison tests | Completed |
 | 10.5 | Training / validation / test protocol | Implemented |
 | 10.6 | Extended multi-seed PPO training and warm-start experiments | Completed for the 10k and 50k budgets |
-| 10.7 | Held-out evaluation and paired statistical analysis | Completed |
+| 10.7 | Held-out evaluation and paired statistical analysis | Historical pre-PPO SPT imitation; trained PPO comparison now completed at nominal 10×3 in academic C10 |
 
-`agents/evaluate_maskable_ppo.py` loads a saved model, checks observation/action space compatibility, uses deterministic prediction with action masks, enforces a maximum operation count, rejects invalid actions and truncated episodes, and exports baseline-compatible metrics. Episode reward and length are reported in the terminal but not yet persisted in CSV.
+`agents/evaluate_maskable_ppo.py` loads a saved model, checks observation/action space compatibility, uses deterministic prediction with action masks, enforces a maximum operation count, rejects invalid actions and truncated episodes, and exports baseline-compatible metrics. Historical preliminary exports differ from the new academic comparison artifacts; see Section 8.1 for the current protocol and outputs.
 
 `experiments/compare_schedulers.py` validates schemas, scenario consistency, paired seeds, duplicates, missing/non-finite values, tardiness and utilization consistency. It calculates descriptive statistics, relative mean improvement and paired win/tie/loss counts, and exports four CSV files. Both default and explicit CLI paths were successfully tested.
 
+### Phase 11: Manufacturing Robustness
+
+**Status: Manufacturing features implemented and tested; final robustness research matrix pending.**
+
+Breakdown/repair, processing-time uncertainty and sequence-dependent setup are supported in the simulator and live integration. Final matched-model experiments across required loads, factory dimensions and unseen conditions remain open.
+
+### Phase 12: Live Integration, Resource Validation and Visualization
+
+**Status: Working local prototype — final server regression completed; final resource regression in progress.**
+
+- FastAPI, WebSocket protocol 1.0, per-session controller, shared CPU model registry and read-only monitor implemented.
+- Unity live/replay and browser analytics demonstrated; final standalone release and advanced telemetry pending.
+- Real-resource failure tests, shutdown/restart, network contracts and dashboard acceptance verified.
+- New repeatable baseline/PPO resource benchmark package; 198 completed resource simulations and 56 analysis artifacts.
+- Cache ownership, lifecycle and refresh stress tests completed through engineering C09. The remaining engineering cache and concurrent/speed acceptance items are not closed by the separate December 19 academic C10 workstream.
+
 ## 6. Testing and Code Quality
 
-**Latest user-confirmed: December 18, 2026 — 869 passed in 47.97 seconds.** The post-dashboard baseline of 697 tests was expanded by 172 regression cases. The latest 17 real resource failure integration cases passed three consecutive runs (51/51 executions). Ruff, full Python compilation, dependency integrity and Git whitespace checks passed. Dashboard JavaScript syntax passed at the preceding checkpoint. See the latest development update for the full breakdown.
+**Latest user-confirmed: December 19, 2026 — 1,359 passed, 21 subtests passed in 68.68 seconds.** The 915-case December 18 suite expanded by 444 top-level cases for the academic pipeline. Ruff, Python compilation, dependency integrity and Git whitespace checks passed. Prior bridge/resource and dashboard validation are retained as historical results.
+
+| Current validation | Result |
+|---|---|
+| Full Python regression | 1,359 passed; 21 subtests passed |
+| Bridge regression | 557 passed |
+| Resource monitor | 46 passed |
+| Cache/registry-focused selection | 45 passed |
+| Real WebSocket smoke / real-network regression | 8/8 / 40/40 |
+| Final HTTP contract / restart | 8/8 / 6/6 |
+
+Previously reported subsets overlap with the full suite and were measured on December 18; do not sum them as additional tests. See [Section 8.1](#81-c10-academic-evaluation--december-19-2026) for the latest academic checks and the [December 18 engineering update](#development-update--december-18-2026-final-server-and-resource-regression) for the previous resource/cache evidence.
 
 The table below is the historical December 13 checkpoint (128 tests), not the current suite. See the development update for the latest breakdown.
 
@@ -545,7 +641,9 @@ These experiments establish a stronger and more reproducible baseline for the su
 
 ## 8. Preliminary Multi-Seed PPO Results
 
-The main benchmark dataset contains 300 runs: 270 classical baseline runs across three factory sizes and 30 PPO runs on the 10x3 scenario. The paired 10x3 comparison contains 120 runs (30 per scheduler). The smoke test is not counted separately.
+> Historical exploratory single-policy comparison; the current protocol-based comparison is in Section 8.1.
+
+The historical benchmark dataset contains 300 runs: 270 classical baseline runs across three factory sizes and 30 PPO runs on the 10x3 scenario. The paired 10x3 comparison contains 120 runs (30 per scheduler). The smoke test is not counted separately.
 
 | Configuration | Value |
 |---|---|
@@ -710,6 +808,8 @@ python -m experiments.compare_schedulers \
 
 ### Phase 10.7 — Held-Out Test Results
 
+> Historical warm-start SPT-imitation evaluation, before the first PPO update. It is a distinct experiment from the trained-policy evaluation in Section 8.1.
+
 Three MaskablePPO actors learned to imitate SPT on 15,346 masked dispatch decisions from 512 training scenarios. The held-out evaluation used their frozen imitation checkpoints from before the first PPO update, with model seeds 42, 43 and 44. The checkpoint hashes and analysis plan were recorded before opening the test split. The warm-start and step-zero evaluation code ran from a local experiment checkout based on commit `fd5042d`.
 
 All methods used the same 30 previously reserved 10x3 instances (scenario seeds 30000–30029). All 90 learned-policy episodes completed. For each scenario, the learned-policy result is the arithmetic mean of the three fixed policies. The table reports the mean and sample standard deviation across the 30 scenarios.
@@ -730,6 +830,197 @@ The primary outcome was total tardiness. Differences below are the learned polic
 | EDD | -62.26 | -74.28 to -50.39 | 29 / 0 / 1 |
 
 SPT imitation reduced mean total tardiness by 40.1% against FIFO and 37.4% against EDD. Its mean tardiness was 0.99% higher than SPT, and the paired interval for that difference included zero. The intervals describe scenario-level uncertainty for the three fixed policies and the tested 10x3 generator.
+
+## 8.1. C10 Academic Evaluation — December 19, 2026
+
+**Status:** Nominal 10×3 academic comparison, baseline computational scalability, paired statistical analysis, visualization and same-environment reproducibility verified. C10.10 documentation and Git publication are the closing actions. This academic C10 workstream is distinct from the previously planned engineering cache item also called C10 (11.3.3.6.5).
+
+### Protocol and provenance
+
+The academic pipeline preserves the simulator, classical rules, reward function and existing trained policies. The historical single-model comparison in Section 8 uses different scenario seeds; those results must not be substituted for this protocol. The current scientific comparison follows the fixed 10×3 generator (2–4 operations/job, processing time 3–12, maximum release time 20, due-date factor 1.5; no breakdown, uncertainty or setup). It is a **retrospective analysis of already inspected test data**, not a newly blinded or preregistered confirmatory experiment.
+
+| Scenario split | Seed range (inclusive) | Purpose |
+|---|---|---|
+| Train | 10000–19999 | Policy learning, sampled resets |
+| Validation | 20000–20029 | Checkpoint selection; inference smoke tests |
+| Test | 30000–30029 | Matched nominal comparisons |
+
+The three model runs each requested 50,000 training timesteps and completed 50,176 because of rollout boundaries. CPU training used learning rate 0.0003, rollout length 512, batch size 64, 10 epochs, gamma 0.99, GAE lambda 0.95, entropy coefficient 0.01 and validation interval 2,048. The validation-selected checkpoints use mean total tardiness, then mean makespan, then earlier timestep as selection order; the final training checkpoint is not automatically selected.
+
+| Model seed | Local model directory | Selected timestep | Best validation tardiness | Best validation makespan |
+|---:|---|---:|---:|---:|
+| 42 | `models/protocol_seed42_50k` | 4096 | 231.1620 | 89.0267 |
+| 43 | `models/protocol_seed43_50k` | 22528 | 235.2213 | 87.2733 |
+| 44 | `models/protocol_seed44_50k` | 16384 | 233.0057 | 86.6840 |
+
+The exact `best_model.zip` SHA-256 fingerprints are:
+
+```text
+42  7e858fb68d1f5a4b12b00c6785d33c3638606c532c934ef1a6927ead150dd239
+43  06c5941e0bb726a77371ece74feb344c51c8fb2468133faf578f1a263d7fe334
+44  111ff32528ab63bbef3e339536f3a1a63bc166127ebff75afddb268cd043a288
+```
+
+Training-log resets were 1,672 / 1,672 / 1,670, with 1,524 / 1,549 / 1,537 unique training scenario seeds respectively. No logged training scenario seed was outside the designated training pool or in validation/test. Independently checked validation logs contained 75 evaluations and 2,250 completed episodes (25 evaluations × 30 scenarios × 3 models). Recomputed metric means and checkpoint selections matched the manifests. Historical scenario metadata omitted three later-added robustness fields; the protocol validator accepts the historical nominal schema and records normalized defaults without altering the originals. Real CPU inference on validation seed 20000 confirmed the checkpoint timesteps, observation space `Box(0.0, 1.0, (109,), float32)`, action space `Discrete(30)` and completed, non-truncated episodes. The audits establish integrity for the recorded logs and artifacts, not proof of absence of every possible unlogged source of leakage.
+
+### Official nominal comparison (C10.1–C10.5)
+
+The evaluation ran 90 classical cases (FIFO, SPT and EDD on each of 30 test seeds) and 90 PPO model cases (three frozen checkpoints on the same 30 seeds), totaling **180 raw runs**. The analysis unit is the scenario seed: for each seed, the three PPO results are averaged with equal weight. This is an estimate of mean performance across fixed policies, **not an ensemble that chooses actions jointly** and not 90 independent statistical observations. There are 120 algorithm-level records across 30 paired scenario blocks, plus 30 within-scenario model-variability records.
+
+Reproducible artifact directory: `results/c10_comparative/official_20261219T133333Z/`. The source commit is `2c73e3cb2aeeeebd7e53803751c80b8fe7daac67`. All six artifacts in its summary passed SHA-256/size, paired-key coverage, duplicate, seed-pool and provenance checks. Pipeline wall time was 3.7015 s (not scheduling makespan).
+
+**Mean ± sample standard deviation across 30 scenario blocks:**
+
+| Algorithm | Total tardiness ↓ | Makespan ↓ | Mean flow time ↓ | Mean tardiness ↓ | Overall utilization (%) |
+|---|---:|---:|---:|---:|---:|
+| FIFO | 173.8697 ± 32.0935 | 82.0133 ± 8.9360 | 39.2318 ± 4.4372 | 17.3870 ± 3.2093 | 87.6636 ± 3.3904 |
+| SPT | **103.1960 ± 25.8787** | **67.2967 ± 7.0859** | **32.3170 ± 4.6377** | **10.3196 ± 2.5879** | 86.0604 ± 4.1767 |
+| EDD | 166.4760 ± 40.0924 | 85.9230 ± 10.4294 | 38.8069 ± 5.6441 | 16.6476 ± 4.0092 | 85.2879 ± 3.8801 |
+| PPO (fixed three-policy mean) | 229.3203 ± 38.4695 | 86.5616 ± 8.6149 | 45.2900 ± 5.2918 | 22.9320 ± 3.8470 | 87.5915 ± 2.5362 |
+
+Time quantities use simulated time units; utilization is measured in percent and its SD in percentage points. High utilization alone does not establish scheduling quality. SPT has the lowest mean for every cost metric. PPO's average tardiness, makespan and flow time are worse; the result is reported as a negative finding rather than tuned away using test data.
+
+### Baseline computational scalability (C10.6)
+
+The isolated CPU benchmark used fresh sequential Python subprocesses for 270 cases: three classical schedulers × three sizes (10×3, 25×3, 50×3) × the same 30 historical seeds (42, 123, 456, 789, 2026, 1001–1025). This historical seed pool differs from the official nominal PPO test pool. Case order is reproducibly shuffled. Each paired case has the same operation count; completed decisions equal operations. Runtime covers build, simulation and metric extraction separately, excluding subprocess startup, resource sampling, validation, IPC and serialization. Process memory is sampled before/after the measured workload and includes Python overhead. These are not WebSocket timings, PPO inference benchmarks, or algorithm-only peak-memory measurements.
+
+Output: `results/c10_scalability/full_20261219T140709Z/`, source commit `355e079d187584c04519c740333243a4de5bc4fd`. The full run completed in 35.0926 s, with 270 records and 9 grouped summaries; 2,160 historical KPI comparisons matched.
+
+**Mean simulation wall time ± sample SD (ms):**
+
+| Scheduler | 10×3 | 25×3 | 50×3 | 50×3 / 10×3 |
+|---|---:|---:|---:|---:|
+| FIFO | 2.3688 ± 0.6698 | 7.3070 ± 1.5854 | 19.4967 ± 2.2825 | 8.2306× |
+| SPT | 2.4373 ± 0.7140 | 7.2050 ± 0.7550 | 22.0862 ± 4.9126 | 9.0618× |
+| EDD | 2.5936 ± 0.9943 | 7.0689 ± 1.5244 | 20.0406 ± 3.9729 | 7.7270× |
+
+**Mean measured process RSS increase (MiB):**
+
+| Scheduler | 10×3 | 25×3 | 50×3 |
+|---|---:|---:|---:|
+| FIFO | 0.0513 | 0.1065 | 0.2010 |
+| SPT | 0.0507 | 0.1083 | 0.2033 |
+| EDD | 0.0508 | 0.1073 | 0.2020 |
+
+Mean operation counts are 29.6, 74.1 and 151.1 respectively. Mean process RSS after the measured workload is approximately 24.7–24.9 MiB. Growth in time and memory is observed over these three tested sizes; the samples do not establish asymptotic complexity or a universal memory bound. The 10×3 PPO checkpoints cannot be used for larger observation/action dimensions without compatible training or redesign.
+
+### Paired statistical analysis (C10.7)
+
+Output: `results/c10_statistical/official_20261219T142816Z/`, analysis commit `b27c39eef83fa49caad5fa56402be956b15f262e`. Six CSVs contain 97 records (32 descriptive, 3 Friedman omnibus, 12 mean ranks, 18 pairwise, 24 model-specific, 8 variability summaries). All source hashes, row coverage, and independent recomputations were verified.
+
+- Experimental unit: 30 paired scenario blocks, conditional on three fixed validation-selected policies.
+- Primary: total tardiness. Secondary: makespan. Supporting: mean flow time. Mean tardiness is a rescaling of total tardiness at fixed job count; utilization and machine-level metrics remain descriptive.
+- Friedman omnibus tests use tie correction with chi-square approximation; Kendall W describes effect size. Holm adjustment covers the three omnibus tests.
+- Pairwise two-sided Wilcoxon signed-rank tests use the nonzero paired differences; ties are handled consistently at 10 decimal places. Holm adjustment covers a single family of 18 comparisons, with significance gated on both adjusted omnibus and pairwise p < 0.05.
+- Paired rank-biserial correlation uses A−B: positive indicates that algorithm A tends to be worse on cost metrics. Percentile 95% bootstrap CIs use 20,000 paired scenario-block resamples and RNG seed 20261219. The CIs are descriptive and not multiplicity-adjusted.
+
+| Metric | Friedman statistic | Holm-adjusted p | Kendall W | Significant |
+|---|---:|---:|---:|---|
+| Total tardiness | 71.3200 | 6.6787e-15 | 0.7924 | Yes |
+| Makespan | 61.4396 | 2.8949e-13 | 0.6827 | Yes |
+| Mean flow time | 71.3200 | 6.6787e-15 | 0.7924 | Yes |
+
+All three omnibus tests and 15 of 18 pairwise comparisons meet the analysis significance criterion. SPT's mean ranks are 1.0000 (tardiness and flow time) and 1.0333 (makespan).
+
+**PPO versus SPT (positive difference = worse PPO cost):**
+
+| Metric | Mean PPO−SPT | 95% paired bootstrap CI | Relative cost increase | Holm-adjusted p | Rank-biserial | PPO W/T/L |
+|---|---:|---|---:|---:|---:|---|
+| Total tardiness | 126.124 | [113.831, 138.919] | 122.218% | 3.35276e-08 | +1.000 | 0/0/30 |
+| Makespan | 19.2649 | [17.3238, 21.3150] | 28.6268% | 3.35276e-08 | +1.000 | 0/0/30 |
+| Mean flow time | 12.9730 | [11.6397, 14.3490] | 40.1429% | 3.35276e-08 | +1.000 | 0/0/30 |
+
+PPO also has significantly higher tardiness and flow time than FIFO and EDD. Its makespan difference versus EDD is not significant (adjusted p = 1, unadjusted CI [−1.5860, 2.8250]). Lack of statistical significance is not proof of equivalence.
+
+| PPO model seed | Mean total tardiness | Mean makespan | Mean flow time |
+|---:|---:|---:|---:|
+| 42 | 236.9457 | 87.3553 | 46.0692 |
+| 43 | 222.1910 | 86.5603 | 44.4682 |
+| 44 | 228.8243 | 85.7690 | 45.3325 |
+
+Mean within-scenario sample SD across the three policies is 35.3676 for total tardiness, 5.6376 for makespan and 3.6093 for mean flow time. These summarize variation among fixed models; they are not standard errors from independent training replications. The observed policy performance cannot be generalized to arbitrary training seeds or disruptive/larger factories. RQ1 is addressed only for the nominal 10×3 test distribution; RQ2 (reward ablation) remains open.
+
+### Academic visualization (C10.8)
+
+The headless Matplotlib module generates ten publication-oriented figures, each in 300-DPI PNG and vector PDF, from verified existing experiment artifacts. No new simulations, statistical tests or training are performed by visualization. The data loader independently checks plotted scalability aggregates against raw runs and verifies statistical/source provenance.
+
+Output: `results/c10_visualization/official_20261219T144255Z/`, visualization commit `285e150a2c21af4768e0fff5adcb8593adc62865`. It completed in approximately 11 seconds and produced 22 files (20 graphical files plus manifest and summary; approximately 1.7 MiB reported by the directory listing). All 21 files declared in the summary passed independent SHA-256, size and format checks. Actual real-data graphics should be reviewed at final paper/presentation display size before submission.
+
+| File stem (.png and .pdf) | Figure |
+|---|---|
+| `performance_distributions` | Paired scenario-level cost distributions |
+| `mean_ranks` | Friedman mean ranks |
+| `pairwise_bootstrap_ci` | Mean paired differences and unadjusted 95% intervals |
+| `pairwise_rank_biserial` | Signed rank-biserial effect sizes |
+| `ppo_win_tie_loss` | PPO versus three classical rules over 30 scenarios |
+| `ppo_model_distributions` | Three fixed PPO policies and SPT reference |
+| `ppo_within_scenario_variability` | Within-scenario variability among PPO policies |
+| `baseline_runtime_scalability` | CPU wall time and time per decision |
+| `baseline_memory_scalability` | Process RSS increases and final snapshots |
+| `utilization_distributions` | Descriptive overall machine utilization |
+
+### Final regression and reproducibility (C10.9)
+
+On December 19 the user-confirmed full suite returned **1,359 passed, 21 subtests passed in 68.68 s**. Ruff, dependency integrity, Python compilation and Git diff whitespace checks passed. This is an increase of 444 top-level test cases from the December 18 checkpoint (915); subtests are separately reported, not added to the top-level total.
+
+The one complete replay at `results/c10_reproducibility/replay_20261219T150333Z/` used source commit `285e150a2c21af4768e0fff5adcb8593adc62865`. Its official comparison completed in 3.7954 s and scalability in 31.8886 s. Repeated inputs passed hash/provenance validation; all 180 compared raw records and their frozen checkpoint metadata, 120 scenario-level records, 30 PPO variability records, all six statistical CSVs and 270 deterministic scalability records (workload/event counts and eight KPIs) matched at the specified numeric tolerance (rtol 1e-10, atol 1e-11). Runtime, RSS snapshots, process IDs, wall-clock timestamps and per-run file hashes are not expected to repeat exactly. This is a same-environment replay of deterministic outcomes, not independent external replication or proof of a clean-install release.
+
+### Artifact ledger and reproduction (C10.10)
+
+| Stage | Canonical local directory |
+|---|---|
+| Comparison | `results/c10_comparative/official_20261219T133333Z` |
+| Scalability | `results/c10_scalability/full_20261219T140709Z` |
+| Statistics | `results/c10_statistical/official_20261219T142816Z` |
+| Visualization | `results/c10_visualization/official_20261219T144255Z` |
+| Replay | `results/c10_reproducibility/replay_20261219T150333Z` |
+
+Each completed experiment has a manifest and a completion summary with artifact checksums, sizes and source provenance. Output directories must be new; a failed run does not get a successful summary. `models/` and `results/` remain gitignored, so publishing code and this README does **not** publish the trained models or experimental files. Preserve the exact artifact directories and checkpoints separately for submission/reproduction (including training/validation JSONL and protocol manifests). Do not force-add large model binaries or private local files to Git.
+
+The following sequence creates a new, separate reproduction of the academic pipeline. Use the verified Python environment and exact local frozen checkpoints; official execution, statistics and visualization require a clean Git working tree. Do not reselect models based on test outcomes.
+
+```bash
+cd ~/Projects/FactorySchedulingAI
+source .venv-cuda-test/bin/activate
+
+python -m pytest -q
+ruff check .
+python -m pip check
+git status --short --branch
+
+RUN_ROOT="results/c10_reproducibility/replay_$(date -u +%Y%m%dT%H%M%SZ)"
+
+git check-ignore "$RUN_ROOT/comparative/manifest.json" && \
+python -m experiments.academic_comparison.execution \
+    --official --output-dir "$RUN_ROOT/comparative" && \
+python -m experiments.academic_comparison.scalability \
+    --full --output-dir "$RUN_ROOT/scalability" && \
+python -m experiments.academic_comparison.statistical_analysis \
+    --input-dir "$RUN_ROOT/comparative" \
+    --output-dir "$RUN_ROOT/statistical" && \
+python -m experiments.academic_comparison.visualization \
+    --official-dir "$RUN_ROOT/comparative" \
+    --statistical-dir "$RUN_ROOT/statistical" \
+    --scalability-dir "$RUN_ROOT/scalability" \
+    --output-dir "$RUN_ROOT/visualization"
+```
+
+The preceding 180 and 270 cases are the canonical comparison and scaling datasets, not 450 independent test instances of PPO. Their replay is an engineering reproducibility audit, not a second independent sample. The December 18 resource/cache workloads (198 repeated live resource simulations and 316 real model loads/releases) are separate experiments. Never pool their fixed-seed runs with scientific test seeds.
+
+### Current delivery priorities and scientific limits
+
+| Item | Current acceptance |
+|---|---|
+| C10.1–C10.9 academic pipeline | Passed for the nominal protocol and classical 10/25/50×3 scalability |
+| C10.10 README and Git publication | Documentation prepared; commit/push must be confirmed on the local repository |
+| Reward ablation and final robustness matrix | Not completed; setup/utilization reward variants, three workloads and due-date levels, unseen disruptions require evidence |
+| Required larger factory and high load | Classical sizes 10/25/50 jobs on 3 machines verified; at least 5 machines with 50 jobs and 100+ high load are not yet demonstrated for matched PPO |
+| Unity / live system | Framework, live connection and scenarios demonstrated; formal 1×/2×/4× deterministic acceptance, four live KPIs, final editor/player build and delivery checks remain |
+| Engineering cache and concurrency | Cache C01–C09 historical acceptance retained; remaining cache/comparative/concurrent acceptance not closed by academic C10 |
+| Paper, presentation and demo | Use the verified negative findings, figures, precise scope and reproducibility evidence; finish the paper, 10–12-minute presentation and 3–5-minute demo |
+
+The immediate submission priorities are to confirm the repository publication, independently preserve local artifacts, verify the Unity build/live demo, and finalize academic reporting with limitations explicitly stated. Prioritize the outstanding course-mandated requirements within the remaining time; no overall completion percentage or guarantee of rubric compliance is inferred from the test inventory.
+
 
 ## 9. Development Session — December 12–13, 2026
 
@@ -753,16 +1044,22 @@ SPT imitation reduced mean total tardiness by 40.1% against FIFO and 37.4% again
 | 10.1–10.4.1 | Preliminary PPO evaluation and comparison | Completed |
 | 10.5 | Training / validation / test protocol | Implemented |
 | 10.6 | Extended multi-seed PPO training and warm-start experiments | Completed for the 10k and 50k budgets |
-| 10.7 | Held-out evaluation and paired statistical analysis | Completed |
+| 10.7 | Held-out evaluation and paired statistical analysis | Nominal 10×3 trained-policy results and historical SPT imitation evaluated separately |
 | 11 | Advanced manufacturing scenarios and robustness | Implemented and tested; final experimental interpretation pending |
 | 12 | Unity live and replay visualization | Live integration demonstrated; industrial redesign and standalone build pending verification |
 | 12.1 | Browser analytics | Live dashboard and CSV/JSON exports demonstrated; Python regression passed; advanced analytics pending |
-| 12.2 | Bridge lifecycle and resource hardening | In progress; 869 tests passed; real resource failure integration completed; final server regression next |
-| 13 | Final research documentation | In progress; final research interpretation, reproducible setup and release validation pending |
+| 12.2 | Bridge lifecycle, failure handling and final server regression | Completed for tested local scope; 557 bridge tests, real-network and browser acceptance |
+| 12.3 | Final resource regression, benchmark infrastructure and cache stress | In progress; prior 198 resource simulations; engineering cache C09 complete; remaining cache/concurrency not closed |
+| 12.4 | Deterministic speed independence and final lifecycle acceptance | Pending |
+| 12.5 | Advanced telemetry/dashboard, persistence and Unity synchronization | Pending |
+| 12.6 | End-to-end integration, industrial Unity build and release acceptance | Pending |
+| 13 | Final research documentation and scientific delivery | Nominal academic C10.1–C10.9 complete; documentation/publication, larger/robust PPO, ablation, paper, demo and presentation pending |
 
-Phase 10.6 evaluated the 10k and 50k training budgets across multiple model seeds. SPT initialization substantially reduced validation tardiness relative to random initialization. Phase 10.7 used the imitation checkpoint for each model seed. A verified dependency lock remains planned.
+Phase 10.6 evaluated the 10k and 50k budgets across multiple model seeds. Historical warm-start imitation evidence is distinct from the academic C10 comparison of the three validation-selected 50k PPO runs. A verified clean-install dependency lock remains planned.
 
-The current model is restricted to 10x3: observation/action dimensions are 109/30, compared with 244/75 for 25x3 and 469/150 for 50x3. Separate models or a redesigned variable-size representation are required. Breakdown injection, processing uncertainty and sequence-dependent setup are now implemented and tested. Final robustness experiment interpretation remains pending.
+The current model is restricted to 10x3: observation/action dimensions are 109/30, compared with 244/75 for 25x3 and 469/150 for 50x3. Separate models or a redesigned variable-size representation are required. Breakdown injection, processing uncertainty and sequence-dependent setup are implemented and tested. Final robustness experiment interpretation remains pending.
+
+**Immediate delivery checkpoint:** Academic C10.10 documentation and Git publication, preserve results/checkpoints, then Unity acceptance and remaining academic requirements. The previously planned engineering cache and concurrency milestones remain separate; see the [historical engineering roadmap](#9-current-engineering-roadmap-and-next-session) and the [current academic completion boundaries](#current-delivery-priorities-and-scientific-limits).
 
 ## 11. Unity-Based Factory Visualization and Web Dashboard
 
@@ -770,7 +1067,7 @@ The current model is restricted to 10x3: observation/action dimensions are 109/3
 
 Python remains responsible for scheduling and experimental data. Unity provides interactive factory visualization and lifecycle controls, while a separate browser dashboard observes the same run and provides real-time charts, event-derived Gantt timelines and CSV/JSON exports.
 
-The live mode has been exercised with the four algorithms and standard/combined conditions. The industrial visualization and Unity analytics expansion is prepared as a patch requiring local verification. Refer to the December 15 development update for architecture, validated runs and launch instructions, and the December 17–18 update for the latest backend validation. Unity compilation and standalone build remain separate acceptance tasks.
+The live mode has been exercised with the four algorithms and standard/combined conditions. The December 18 server regression verified monitor history, disconnect behavior, manual dashboard exports, HTTP contracts, real WebSocket scheduling and server restart. The industrial visualization and Unity analytics expansion still requires its own final editor and player acceptance. See the [latest engineering checkpoint](#development-update--december-18-2026-final-server-and-resource-regression) and the historical December 15 update for architecture, validated runs and launch instructions. Final live KPI telemetry, speed independence, matched export validation, Unity compilation and standalone build remain separate acceptance tasks.
 
 ## 12. Research Methodology
 
@@ -804,9 +1101,9 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Research Project:** AI-Based Dynamic Factory Production Scheduling Using Reinforcement Learning
 
-**Current Milestone** — Real resource failure integration completed; 869 passing tests
+**Current Milestone** — Academic C10.1–C10.9 verified; 1,359 passing tests and 21 passing subtests; nominal comparison, statistical analysis, visualization and replay complete
 
-**Next Milestone** — Final server regression (11.3.3.5.6), final resource regression, deterministic speed validation and advanced telemetry
+**Next Milestone** — C10.10 documentation and publication; Unity delivery acceptance and final academic submission priorities
 
 **Research Approach:** Simulation-Based Experimental Research
 
@@ -819,9 +1116,484 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 **Visualization Platform:** Unity live and replay; local browser analytics
 ---
 
+# Development Update — December 18, 2026 (Final Server and Resource Regression)
+
+> **Historical checkpoint (December 18 end of session).** The figures and task states below are retained as recorded on that day; the latest academic results and delivery priorities are in Section 8.1. All results are from the developer's reported local executions, not new experiments performed by the documentation editor. The detailed engineering Phase 11 numbering is distinct from the consolidated research roadmap in Section 10.
+
+## 1. Session summary
+
+The session began at **11.3.3.5.5.6.2 — Real resource failure integration tests** and ended after **registry refresh and cache invalidation (C09)** within **11.3.3.6.5 — Model cache regression**. The Python simulation, scheduling rules, reward and trained checkpoint weights were not redesigned in this session. Work focused on integration acceptance, reproducible resource measurement, bounded archive behavior and model ownership.
+
+| Indicator | Verified result |
+|---|---:|
+| Python tests at start of real-resource integration | 852 |
+| Real-resource failure integration cases added | 17 |
+| Full suite after final server regression | 869 |
+| Resource monitor unit tests added | 46 |
+| **Latest full suite** | **915 passed in 49.76 s** |
+| Bridge-specific suite (final server regression) | 557 passed in 44.65 s |
+| Cache/registry-focused regression | 45 passed in 6.34 s |
+| Baseline resource runs (smoke, short and full) | 102 |
+| PPO resource runs (cold/short and full) | 96 |
+| **Total repeated resource simulations** | **198** |
+| Main baseline/PPO comparative dataset | 180 runs |
+| Real model loads / cache hits / released models across cache experiments | 316 / 910 / 316 |
+| Distinct resource-analysis figures / analysis artifacts | 23 / 56 |
+| Final stopping point | C09 completed; C10 next |
+
+The increase from 852 to 915 is 63 test cases (+7.39%); from the post-dashboard checkpoint of 697 it is 218 cases (+31.28%). These figures measure test inventory, not code coverage. Cache experiments are separate from the 198 simulations. Repeated executions of a fixed seed are engineering stability observations, not independent scientific test instances.
+
+```mermaid
+xychart-beta
+    title "Verified Python test checkpoints"
+    x-axis ["Post-dashboard", "Lifecycle", "Server hardening", "Real failures", "Resource monitor"]
+    y-axis "Passing tests" 0 --> 1000
+    bar [697, 717, 852, 869, 915]
+```
+
+## 2. Final server regression — 11.3.3.5.6
+
+**Status: Completed for the tested local acceptance scope.** The real-resource failure integration module passed 17/17 cases in each of three repetitions (51 successful executions). Its source and README were committed and pushed as `94bb3fe` (`test(bridge): add real resource failure and recovery integration tests`), with the local and remote branches synchronized at that checkpoint.
+
+The subsequent acceptance used an actual Uvicorn listener on loopback, a real WebSocket client, Unity Editor and the browser dashboard, in addition to in-process pytest tests.
+
+| Area | Result |
+|---|---|
+| Existing HTTP API regression | 4 passed |
+| Monitor regression | 11 passed |
+| Lifespan regression | 12 passed |
+| Full bridge regression | 557 passed, 44.65 s |
+| Full project regression before resource tools | 869 passed, 49.40 s |
+| Real HTTP contract | 8/8 final checks passed (root, health, capabilities, dashboard, static assets, monitor/archive, errors, OpenAPI) |
+| Real WebSocket smoke | 8/8 passed; request correlation, protocol errors, recovery, session cleanup |
+| Real network scheduling | 40/40 checks across FIFO, SPT, EDD and PPO |
+| Browser manual acceptance | 38/38 observations (7 initial, 15 live, 6 disconnect, 10 export) |
+| Browser JavaScript syntax | Passed |
+| Shutdown (process/port/HTTP) | Verified after SIGTERM; listener absent and connection refused |
+| Restart | 6/6 passed: healthy server, zero stale sessions/runs, 4 schedulers, 5 models, initial idle state |
+
+The HTTP API exposed protocol 1.0, four scheduling algorithms, three robustness features and ten commands. The dashboard HTML, CSS (7,785 bytes), JavaScript (21,512 bytes) and OpenAPI document returned HTTP 200; an unknown run returned 404. The dashboard is an HTTP polling observer, not an additional simulation session. A completed Unity run can remain connected until the Unity client disconnects; after disconnect the archived run remains available. During the manual checks the dashboard continued displaying five previously completed runs after Unity disconnected.
+
+An initial assertion expecting nine archived runs failed because only five runs existed at that moment. The four actual network regression runs were subsequently executed and the nine-run archive was verified. An early shutdown check likewise found Uvicorn still running; a targeted SIGTERM then stopped it, and a new process passed the restart checks. These intermediate failures are not counted as successful checks before their resolution. Detailed graceful-shutdown log text was not retained in the supplied terminal record.
+
+### Fixed reference scheduling scenario
+
+Standard 10 jobs × 3 machines, seed 42, no breakdown/setup/uncertainty, deterministic inference with `protocol_seed42_50k` for PPO. These are single-scenario regression references, not generalization evidence.
+
+| Scheduler | Makespan ↓ | Mean flow time ↓ | Total tardiness ↓ | Overall utilization | Steps | Decisions | Events |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| FIFO | 87.98 | 46.463 | 227.63 | 89.4143% | 43 | 32 | 64 |
+| SPT | 76.25 | 35.863 | 121.63 | 80.0000% | 43 | 32 | 64 |
+| EDD | 82.98 | 37.687 | 141.14 | 83.9560% | 43 | 32 | 64 |
+| PPO | 97.25 | 49.565 | 260.36 | 81.9195% | 32 | 32 | 64 |
+
+On this reference, SPT has the lowest makespan, mean flow time and total tardiness. Do not interpret successful PPO inference as superior scheduling performance.
+
+### Live monitor evidence and shutdown
+
+Before the final server shutdown, nine completed, disconnected runs were serialized and read back successfully (including an identical metrics check and no truncated trace). The backup contained the monitor index and nine detailed JSON files.
+
+| Archived evidence | Count |
+|---|---:|
+| Runs | 9 |
+| JSON files | 10 |
+| Decisions | 637 |
+| Events | 1,610 |
+| State samples | 984 |
+| Total bytes | 621,490 |
+
+Local backup: `~/FactorySchedulingAI-backups/server-regression-20261218T165106Z/`. This is outside the repository. It includes five existing Unity runs and four new network runs. The server is intentionally process-local and does not reload archives on restart; the file backup is evidence, not an implemented persistent run store.
+
+Browser export of comparison CSV and selected-run JSON passed manual inspection, including four algorithms in a same-scenario comparison, final KPIs and decision/event traces. An earlier automated file-discovery attempt in Downloads did not locate those files; the user subsequently confirmed normal downloads and valid exports. Automated byte/row-level CSV and JSON cross-validation against the live API remains a separate task.
+
+### Dependency and transport notes
+
+The tested environment uses FastAPI 0.168.0, Starlette 1.10.0, Uvicorn 0.56.0, websockets 17.4 and httpx2 2.18.1. Inspection confirmed that the installed `TestClient` inherits from `httpx2.Client`. A legacy `httpx==0.28.1` entry exists in older requirements, while the bridge requirements explicitly include httpx2; `pip check` passed. A clean-environment dependency lock and reconciliation remain pending. Real HTTP checks used curl or the Python standard library and did not require installing the legacy httpx package.
+
+## 3. Resource regression infrastructure — 11.3.3.6.1–2
+
+**Status: Measurement infrastructure implemented and validated.** Nine source/test files were prepared for the next Git checkpoint:
+
+| File | Purpose |
+|---|---|
+| `experiments/resource_benchmarks/__init__.py` | Resource benchmark package |
+| `experiments/resource_benchmarks/resource_monitor.py` | Linux process measurement, repeated collection, summaries and CSV export |
+| `experiments/resource_benchmarks/websocket_runner.py` | Real WebSocket benchmark runs, terminal validation and monitor consistency |
+| `experiments/resource_benchmarks/benchmark_baselines.py` | Repeated FIFO/SPT/EDD resource experiments |
+| `experiments/resource_benchmarks/benchmark_ppo.py` | Repeated cold-start/warm-cache PPO experiments |
+| `experiments/resource_benchmarks/analyze_resources.py` | Baseline resource statistics and figures |
+| `experiments/resource_benchmarks/analyze_ppo_resources.py` | PPO-specific phase, cache, memory and timing analysis |
+| `experiments/resource_benchmarks/compare_resources.py` | Matched baseline/PPO resource comparison |
+| `tests/test_resource_monitor.py` | 46 resource-monitor regression cases |
+
+### Measurement design
+
+The monitor reads Linux `/proc/<pid>/status`, `smaps_rollup` and `fd`, uses process identity/start-time validation and records timestamps, RSS (resident memory), PSS (proportional shared memory), USS (private clean + private dirty), peak RSS (VmHWM), swap, thread count and open file descriptors. Values are in MiB (1 MiB = 1,024 KiB). It does not depend on psutil. Individual readings are not atomic across all proc files. The runner measures process-level resource usage at defined checkpoints, not allocation attribution to individual model tensors.
+
+Hardware/environment: Intel Core i7-7700HQ (4 cores/8 threads), approximately 16 GB RAM, GTX 1050 Ti 4 GB, Ubuntu Linux 7.0.0-48-generic, Python 3.11.9, PyTorch 2.14.1+cu126, Node v22.24.0. CUDA has been validated for training; **the live bridge uses CPU inference**, as confirmed by registry configuration and benchmark metadata. The sampled idle GPU showed no compute process; this is not a GPU memory stress test.
+
+### Idle server reference
+
+A fresh server, no active sessions or stored runs, was sampled 30 times at one-second intervals after five seconds of stabilization.
+
+| Metric | Initial | Final | Delta |
+|---|---:|---:|---:|
+| RSS (MiB) | 515.26 | 515.26 | 0.00 |
+| PSS (MiB) | 503.96 | 503.96 | 0.00 |
+| USS (MiB) | 500.97 | 500.97 | 0.00 |
+| Peak RSS (MiB) | 515.26 | 515.26 | 0.00 |
+| Swap (MiB) | 0 | 0 | 0 |
+| Threads | 8 | 8 | 0 |
+| File descriptors | 7 | 7 | 0 |
+
+All seven measured metrics were constant across these 30 samples. The reusable monitor subsequently passed a real PID smoke and a ten-sample CSV export/readback comparison (858 bytes). It also passed 46 automated tests. The collection API is `collect(sample_count, interval_seconds=1.0)`.
+
+## 4. Baseline resource benchmark — 11.3.3.6.3
+
+**Status: Completed for the defined repeated workload.** Smoke (3), short (9) and full (90) runs yielded 102 completed baseline simulations. Smoke RSS increased by approximately 0.63 MiB; the short nine-run experiment increased RSS by 1.152 MiB. The full experiment is the comparative reference.
+
+`results/resource_benchmarks/baseline_30x3_20261218T183807Z_62bf8a9b/`
+
+| Parameter | Full experiment |
+|---|---|
+| Schedulers | FIFO, SPT, EDD |
+| Repeats | 30 per scheduler (90 total) |
+| Scenario | Standard 10×3, seed 42 |
+| Simulation speed | 20× (wall-clock adapter cadence) |
+| Per-run settle | 0.2 s |
+| Archive capacity / trace limit | 60 runs / 20,000 trace items |
+| Completed / failed | 90 / 0 |
+| Steps / decisions / events / final KPI updates | 3,870 / 2,880 / 5,760 / 90 |
+| Remaining sessions / retained runs / pruned runs | 0 / 60 / 30 |
+| Elapsed benchmark time | 147.15 s (includes pre-benchmark idle collection) |
+
+| Metric | Initial | Final | Delta |
+|---|---:|---:|---:|
+| RSS (MiB) | 515.301 | 520.039 | +4.738 |
+| PSS (MiB) | 503.879 | 508.616 | +4.737 |
+| USS (MiB) | 500.777 | 505.516 | +4.738 |
+| Threads | 8 | 8 | 0 |
+| File descriptors | 7 | 7 | 0 |
+| Swap (MiB) | 0 | 0 | 0 |
+
+The first run increased RSS by 0.406 MiB; the following 89 runs increased it by 4.332 MiB. During initial archive growth (runs 0–60), RSS slope was 72.79 KiB/run. Once history reached capacity, the 31 observations spanning runs 60–90 yielded RSS/PSS/USS slopes of 3.113/3.173/3.113 KiB/run and endpoint increases of 100/99/100 KiB. All 30 post-benchmark idle observations were stable within that measurement window. The full artifact validation passed nine checks.
+
+## 5. PPO resource benchmark — 11.3.3.6.4
+
+**Status: Completed for the defined model and repeated workload.** Two three-run experiments and one 90-run experiment yielded 96 completed PPO simulations. The short runs reproduced the large first-load increase followed by approximately 132–136 KiB of growth over the next two runs. The three independent cold-start RSS increases differed by only 12 KiB across these observations.
+
+`results/resource_benchmarks/ppo_90_20261218T192057Z_6cee940e/`
+
+| Parameter | Full experiment |
+|---|---|
+| Algorithm / model | MaskablePPO / `protocol_seed42_50k` |
+| Inference device / predict mode | CPU / deterministic |
+| SHA-256 | `7e858fb68d1f5a4b12b00c6785d33c3638606c532c934ef1a6927ead150dd239` |
+| Scenario / speed / settle | Standard 10×3, seed 42 / 20× / 0.2 s |
+| Completed / failed | 90 / 0 |
+| Steps / decisions / events / final KPI updates | 2,880 / 2,880 / 5,760 / 90 |
+| Remaining sessions / retained runs / pruned runs | 0 / 60 / 30 |
+| Makespan across all 90 runs | 97.25 (standard deviation 0) |
+| Cold execution / warm execution mean | 2.579 s / 1.024 s |
+| Elapsed including pre/post idle | 158.92 s |
+
+| Metric | Initial | Final | Delta |
+|---|---:|---:|---:|
+| RSS (MiB) | 515.352 | 675.473 | +160.121 |
+| PSS (MiB) | 503.908 | 663.863 | +159.955 |
+| USS (MiB) | 500.805 | 660.656 | +159.852 |
+| Threads | 8 | 11 | +3 |
+| File descriptors | 7 | 7 | 0 |
+| Swap (MiB) | 0 | 0 | 0 |
+
+The first model load and execution increased RSS by 156.309 MiB (97.62% of total observed RSS growth); the following 89 runs added 3.813 MiB. Thread count rose to 11 during first-use runtime initialization and remained there. During warm archive growth (runs 1–60), RSS/PSS/USS slopes were 64.610/64.574/64.610 KiB/run. During the bounded archive phase (60–90), the increase was 96 KiB for each measure, with slopes 2.024/1.843/2.024 KiB/run. Thirty post-benchmark idle measurements had zero endpoint change in RSS, PSS and USS. The full artifact set passed independent 12/12 checks. The three-run smoke artifact set passed nine validation checks.
+
+Cold/warm times are end-to-end run measurements, not isolated model loading or inference latency. Cold memory includes initialization of Python/native ML runtime resources, allocator behavior, the model and the first live run; it cannot be interpreted as model weights alone.
+
+## 6. Matched resource comparison and visualization
+
+The main comparison contains **180 repeated runs** from two fresh server processes, each using the same machine, fixed scenario and archive capacity. Baseline results aggregate three rules (30 runs each); PPO uses the same checkpoint for all 90 runs. Both produce 2,880 decisions and 5,760 events. Step counts differ because the adapter step semantics differ.
+
+| Resource measure | Baselines (90) | PPO (90) |
+|---|---:|---:|
+| Initial RSS (MiB) | 515.301 | 515.352 |
+| Final RSS (MiB) | 520.039 | 675.473 |
+| Total RSS growth (MiB) | 4.738 | 160.121 |
+| First-run RSS growth (MiB) | 0.406 | 156.309 |
+| Remaining 89 runs RSS growth (MiB) | 4.332 | 3.813 |
+| Post-capacity RSS growth (KiB) | 100 | 96 |
+| Post-capacity RSS slope (KiB/run) | 3.113 | 2.024 |
+| Post-capacity PSS slope (KiB/run) | 3.173 | 1.843 |
+| Post-capacity USS slope (KiB/run) | 3.113 | 2.024 |
+| Final threads / descriptors | 8 / 7 | 11 / 7 |
+| Final active sessions / archive | 0 / 60 | 0 / 60 |
+
+```mermaid
+xychart-beta
+    title "Resident memory: initial and final process measurements"
+    x-axis ["Baseline initial", "Baseline final", "PPO initial", "PPO final"]
+    y-axis "RSS (MiB)" 0 --> 750
+    bar [515.301, 520.039, 515.352, 675.473]
+```
+
+```mermaid
+xychart-beta
+    title "RSS growth after the 60-run archive limit"
+    x-axis ["Baseline", "PPO"]
+    y-axis "Growth over runs 60-90 (KiB)" 0 --> 120
+    bar [100, 96]
+```
+
+The post-capacity slope decreased substantially relative to archive-growth phases in both experiments. The PPO post-capacity slopes are approximately 35% (RSS/USS) and 42% (PSS) below the baseline slopes here; the absolute differences are small, process-level and workload-specific. They are not evidence of PPO scheduling superiority or a guarantee of zero native memory leaks. The bounded archive, Python allocator and first-use runtime overhead are relevant to interpretation. Longer and concurrent stress tests remain necessary.
+
+### Generated output inventory
+
+| Analysis | Distinct graphics | PNG files | SVG files | Statistics/reports | Total |
+|---|---:|---:|---:|---:|---:|
+| Baseline resources | 7 | 7 | 7 | 3 | 17 |
+| PPO resources | 9 | 9 | 9 | 3 | 21 |
+| Matched resource comparison | 7 | 7 | 7 | 4 | 18 |
+| **Total** | **23** | **23** | **23** | **10** | **56** |
+
+The figures and reports cover memory growth, archive pruning, plateau/phase behavior, execution time, cold-start versus warm-cache costs, stability of process resources and comparison across algorithms. The PPO figure stems are `archive_pruning`, `cold_start_memory`, `execution_time`, `makespan_stability`, `memory_growth`, `memory_plateau`, `post_benchmark_idle`, `resource_stability` and `warm_cache_growth`. Each has PNG and SVG versions in the experiment's `analysis/figures/` directory. The analysis also exports CSV and JSON statistics (for PPO, `execution_statistics.csv`, `memory_phase_statistics.csv`, `analysis_summary.json`). Numeric/export integrity and statistical file reproducibility checks passed; final figure-by-figure visual review for publication remains pending. Generated result files are local artifacts, not automatically included in a code commit.
+
+## 7. Model registry and cache regression — 11.3.3.6.5 (C01–C09)
+
+The targeted cache/registry pytest selection passed all 45 cases. Standalone stress experiments then exercised real MaskablePPO checkpoints through the CPU `ModelRegistry`. The real loader was wrapped to count calls; object identity was checked on cache hits, weak references and explicit garbage collection checked model object release, and SHA-256 verified that checkpoint files were unchanged.
+
+The server was already stopped when a new live-monitor backup was attempted. Since monitoring is process-local, the 60 in-memory detailed records could not be fetched after shutdown. The saved full PPO benchmark remained intact: 90 CSV records, 60 archived summary records in `final_monitor.json`, and nine PNG plus nine SVG figures. These recovered artifacts are not a full backup of the lost live detail traces. The empty failed-backup directory was removed.
+
+### Cache experiment ledger
+
+| Experiment | Real loads | Cache hits | Released model objects | Final cached models | Outcome |
+|---|---:|---:|---:|---:|---|
+| Single model, 100 hits | 1 | 100 | 1 | 0 | Completed |
+| Five models, 500 hits | 5 | 500 | 5 | 0 | Completed |
+| Repeated lifecycle I, 30 cycles | 150 | 150 | 150 | 0 | Lifecycle CSV verified; post-idle export incomplete |
+| Repeated lifecycle II, 30 cycles | 150 | 150 | 150 | 0 | Completed, corrected collection call |
+| Refresh/invalidation | 10 | 10 | 10 | 0 | Completed, 15 checks passed |
+| **Total** | **316** | **910** | **316** | **0 in each experiment** | |
+
+Totals include both executions of the repeated lifecycle experiment because all 150 loads/releases in each were verified. The first lifecycle experiment did not complete its post-idle data collection; it is not an additional fully completed benchmark. Summing cache hits does not count scheduler predictions or independent RL scenarios.
+
+### Single-model stress test
+
+Artifact: `results/resource_benchmarks/model_cache_single_20261218T201423Z/summary.json`.
+
+- One actual load of `protocol_seed42_50k`, 100 identical-object cache hits, no repeated disk load.
+- Cold RSS: 495.441 → 646.113 MiB (+150.672 MiB). Warm growth: 4 KiB in RSS/PSS/USS.
+- The registry retained the object after external references were removed; `clear_cache()` reduced cached count to zero and its weak reference expired.
+- Cold load latency 1.214295 s; mean cache hit 0.223437 ms; cold/hit ratio approximately 5,434.6 on this run. These are registry-operation latencies, not inference speedup.
+- RSS did not return to initial levels after clear; model release is an object-lifetime observation, not a guarantee that Python/native allocators immediately return pages to the OS.
+- JSON serialization/readback passed.
+
+### Multiple-model stress test
+
+Artifact: `results/resource_benchmarks/model_cache_multiple_20261218T201601Z/`.
+
+Five distinct registered checkpoints (`protocol_seed42_50k`, `protocol_seed42_10k`, `protocol_seed43_50k`, `protocol_seed44_50k`, `protocol_smoke_seed42`) were loaded exactly once each, then reused 500 times in total. All five were released and final cache count was zero; checkpoint digests remained unchanged. Initial RSS was 495.891 MiB, all-model-loaded RSS 647.770 MiB, final RSS 647.816 MiB. Warm growth was 48 KiB in RSS/PSS/USS. The first load accounted for approximately 150.36 MiB, whereas the four subsequent loads added approximately 1.51 MiB in the tested loading order. The mean cache-hit latency across the reported per-model means was approximately 0.162 ms.
+
+### Repeated cache lifecycle stress tests
+
+Each cycle loaded all five models, verified each cache hit, removed external references, cleared the registry and verified five expired weak references. The first execution (`model_cache_lifecycle_20261218T202422Z`) preserved 30 complete CSV rows and showed 664 KiB growth from first to last cleared cycle for RSS, PSS and USS. A wrong collection keyword interrupted the subsequent reporting; the corrected run used `sample_count` and produced a complete artifact set.
+
+**Complete reference:** `results/resource_benchmarks/model_cache_lifecycle_20261218T203503Z/`.
+
+| Metric | RSS | PSS | USS |
+|---|---:|---:|---:|
+| Initial (MiB) | 496.008 | 487.351 | 487.000 |
+| First cleared cycle (MiB) | 647.980 | 639.229 | 638.844 |
+| Final cleared cycle (MiB) | 648.691 | 639.970 | 639.574 |
+| Growth across cleared cycles 1–30 (KiB) | 728 | 759 | 748 |
+| Warm slope (KiB/cycle) | 14.016 | 14.239 | 14.154 |
+| Final ten-cycle slope (KiB/cycle) | 8.533 | 8.582 | 8.533 |
+| Final ten-cycle range (KiB) | 64 | 64 | 64 |
+| Post-benchmark idle endpoint delta (MiB) | 0 | 0 | 0 |
+
+All 30 cycles completed: 150 actual loads, 150 cache hits, 150 released model objects, zero final cached models. Execution time was 14.977 s before the post-idle observation period. Threads rose from 8 to 11 and file descriptors remained at 4 in this standalone process (not the Uvicorn server); swap was zero. Checkpoint integrity, CSV readback and JSON readback passed. PSS varied by 1 KiB in the 30 post-idle samples; RSS and USS were constant. The remaining positive slope is small in this finite test but is not zero.
+
+### Registry refresh and cache invalidation (C09)
+
+Artifact: `results/resource_benchmarks/model_cache_refresh_20261218T203759Z/summary.json`.
+
+**Result: 15/15 checks passed.** The five real checkpoints were loaded once each and verified for identity on reuse. Registry refresh invalidated the entire cache without eagerly reloading or changing the model catalog. Four unowned objects were released, while one externally retained model correctly survived. Reloading produced five new cached instances; the retained old model was distinct from the new instance and released only after its external owner was removed. Final clear released the five reloaded objects. Checkpoint SHA-256 integrity and JSON readback passed.
+
+| Phase | RSS (MiB) | PSS (MiB) | USS (MiB) |
+|---|---:|---:|---:|
+| Initial | 495.723 | 487.102 | 486.742 |
+| All five loaded | 647.523 | 638.813 | 638.422 |
+| After refresh | 647.527 | 638.817 | 638.426 |
+| After reload | 648.219 | 639.509 | 639.117 |
+| Final clear | 648.219 | 639.510 | 639.117 |
+
+Actual loads: 10; cache hits: 10; released models: 10; final cache: 0. Threads stabilized at 11, descriptors stayed at 4. This validates registry ownership and refresh behavior in a standalone process; it does not establish safety of refreshing during a concurrently active live run.
+
+```mermaid
+xychart-beta
+    title "Verified cache operations across stress experiments"
+    x-axis ["Single", "Five models", "Lifecycle I", "Lifecycle II", "Refresh"]
+    y-axis "Operations" 0 --> 550
+    bar [1, 5, 150, 150, 10]
+    bar [100, 500, 150, 150, 10]
+    line [1, 5, 150, 150, 10]
+```
+
+Bars in order: actual loads and cache hits; line: released objects (same count as loads).
+
+## 8. Quality gate, repository state and reproduction
+
+| Latest check | Result |
+|---|---|
+| Full Python suite | 915 passed in 49.76 s |
+| Resource monitor tests | 46 passed (approximately 0.13–0.17 s in targeted runs) |
+| Cache-focused selection | 45 passed, 870 deselected |
+| Test collection | 915 collected |
+| Ruff | All checks passed |
+| Python compilation | Passed |
+| JavaScript syntax | Passed |
+| Dependency integrity | No broken requirements |
+| Staged whitespace check | Passed |
+
+Last confirmed remote commit is `94bb3fe` on `main`. The nine resource-benchmark/test files were staged at the development checkpoint (4,927 insertions before the README update). This documentation does not assert that the later resource tools or this README have been committed or pushed. Verify Git after installing this updated README. The cache stress scripts were executed interactively; permanent cache benchmark and comparison modules are planned, not yet listed as implemented. The new runner/analysis tools were exercised through integration runs and artifact checks; the 46 new automated cases specifically cover the resource monitor. Raw generated data, figures, models and backups should be retained separately; do not indiscriminately add ignored output or credentials to Git.
+
+Run the static and automated validation in the tested environment:
+
+```bash
+cd ~/Projects/FactorySchedulingAI
+source .venv-cuda-test/bin/activate
+
+ruff check .
+python -m compileall -q factory_sim/ baselines/ rl_env/ agents/ experiments/ bridge/ tests/
+node --check bridge/dashboard/dashboard.js
+python -m pip check
+python -m pytest tests/test_resource_monitor.py -q --strict-markers --tb=short
+python -m pytest tests/test_bridge_*.py -q --strict-markers --tb=short
+python -m pytest tests/ -k "cache or registry or model_reuse or model_identity or shared_model" -v --strict-markers --tb=short
+python -m pytest -q --strict-markers --tb=short
+git diff --check
+git diff --cached --check
+```
+
+For real-server resource reproduction, stop Unity Play Mode and any other client, back up a nonempty monitor *before* shutting down, and start a fresh server for each cold-start experiment. No new package installation is required in the validated environment.
+
+```bash
+# Terminal 1 (keep running)
+python -m uvicorn bridge.server:app --host 127.0.0.1 --port 8000 --log-level info
+
+# Terminal 2 (same project and virtual environment)
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/api/v1/monitor
+pgrep -af '^python -m uvicorn bridge.server:app'
+# Confirm exactly one server PID and a fresh empty monitor before setting SERVER_PID.
+
+python -m experiments.resource_benchmarks.benchmark_baselines --help
+python -m experiments.resource_benchmarks.benchmark_ppo --help
+python -m experiments.resource_benchmarks.analyze_resources --help
+python -m experiments.resource_benchmarks.analyze_ppo_resources --help
+python -m experiments.resource_benchmarks.compare_resources --help
+
+# Example short PPO experiment from a fresh server:
+export SERVER_PID=$(pgrep -f '^python -m uvicorn bridge.server:app')
+python -m experiments.resource_benchmarks.benchmark_ppo \
+    --pid "$SERVER_PID" --repeats 3 --settle-seconds 0.2
+```
+
+Use the module help for the current full benchmark/analysis flags and record the selected scenario, checkpoint checksum, output directory, metadata, resource samples and summary. For a matched 90-run comparison use separate fresh server lifespans and identical scenario, speed, archive and settle settings. Do not reset the process in the middle of a warm-cache experiment. The saved experiments use the actual local checkpoints, which must be present to reproduce them.
+
+## 9. Current engineering roadmap and next session
+
+The **final resource regression** consists of seven main subphases; four are complete (4/7 = 57.1% by local subphase count), cache regression is in progress, and two are pending. Within the cache regression, C01–C09 are complete (9/13 = 69.2% by local checklist count). These percentages are not estimates of overall research completion or remaining effort.
+
+| Engineering phase | Status |
+|---|---|
+| 11.1–11.2 Project health, architecture/protocol audit | Completed |
+| 11.3.1–11.3.2 Lifecycle, disconnect/reset/stop | Completed |
+| 11.3.3.1–11.3.3.4 Ownership, adapter/controller cleanup, failure handling | Completed |
+| 11.3.3.5.1–11.3.3.5.5 Server ownership, WebSocket/async cleanup, lifespan and real-resource failure integration | Completed |
+| 11.3.3.5.6 Final server regression | Completed for tested scope |
+| 11.3.3.6.1 Idle resource measurements | Completed |
+| 11.3.3.6.2 Resource benchmark infrastructure | Completed |
+| 11.3.3.6.3 Baseline resource regression and analysis | Completed |
+| 11.3.3.6.4 PPO resource regression and matched resource comparison | Completed |
+| **11.3.3.6.5 Model cache regression** | **In progress — C09 completed; C10 next** |
+| 11.3.3.6.6 Concurrent real-resource regression | Pending |
+| 11.3.3.6.7 Final resource acceptance | Pending |
+| 11.3.4 Deterministic speed independence | Pending |
+| 11.3.5 Final lifecycle regression | Pending |
+| 11.4 Advanced live telemetry | Pending |
+| 11.5 Advanced dashboard analytics | Pending |
+| 11.6 Persistent experiment repository | Pending |
+| 11.7 Unity/dashboard synchronization | Pending |
+| 11.8 End-to-end integration | Pending |
+| 11.9 Documentation and release validation | Pending |
+
+### Historical planned next step — December 19, 2026
+
+**11.3.3.6.5 / C10 — Comparative Cache Analysis**
+
+1. Locate the five experiment directories in the cache ledger; validate existing metadata, CSV/JSON integrity, model digests and operation counts. Treat lifecycle I as partial evidence rather than fabricating its missing idle measurements.
+2. Consolidate cold-start memory, warm-cache memory and hit latency, repeated lifecycle slopes, refresh and external ownership results. Keep standalone process and Uvicorn measurements separate.
+3. Produce comparative cache statistic tables, figures (PNG/SVG) and a machine-readable summary; check their actual numerical and visual consistency.
+4. Then plan reusable `benchmark_model_cache.py` and `analyze_model_cache.py` modules and targeted tests; close C11–C13, including the final cache regression and artifact validation. These filenames and sequence are proposed, not existing implementations.
+5. Continue with concurrent real-resource regression (multiple simultaneous sessions and shared model ownership), final resource acceptance, then deterministic speed independence (test matched outputs across playback speeds).
+
+Avoid rerunning all prior benchmarks solely because the live server was restarted; the saved evidence remains usable. Reproduce only missing or suspect measurements. Keep a Git and artifact checkpoint before progressing to the next development phase.
+
+## 10. Academic requirements and completion boundaries
+
+> Historical December 18 acceptance matrix; the current nominal comparison and remaining priorities are updated in Section 8.1.
+
+The current engineering system supports a functioning discrete-event scheduler, fixed-size masked RL, live Unity visualization and read-only web analytics. The course's AI-based factory production scheduling game/project still requires final academic and delivery acceptance beyond this working prototype. The requirement matrix below follows the supplied Fall 2026 course brief, `AI-Base Factory Product Scheduling Game Projesi.pdf` (common requirements and Project 3, printed pages 2–3, 9–10 and 21).
+
+### Game AI Connection
+
+The factory is the interactive game world: jobs, machine compatibility, machine state, time, setup, due dates and disturbances define the agent's environment. The MaskablePPO dispatch agent observes the factory state, masks invalid job–machine actions, chooses a feasible assignment, and changes the environment by dispatching that operation. Simulation events and the scheduling reward provide feedback for the next decision. This is an adaptive state–action–feedback loop analogous to a game AI agent selecting actions in a changing world. FIFO, SPT and EDD provide non-learning policy alternatives for identical scenarios. Unity renders the resulting shop-floor state and allows lifecycle and scenario control; the browser exposes decision/event traces and statistics. The new resource benchmarks evaluate operational stability of that game-AI integration, not the quality of its learned policy.
+
+### Research questions
+
+- **RQ1:** Does an RL dispatch policy reduce total tardiness and makespan relative to FIFO, EDD and SPT under dynamic job arrivals and disruption?
+- **RQ2:** How does each tardiness, setup and utilization reward component affect the learned policy's behavior?
+
+The final experiments must directly address both questions. The current reward combines elapsed time and newly completed job tardiness; explicit setup/utilization reward variants and their ablation comparisons are still required. Final paper conclusions must reflect the measured scheduling outcomes, including underperformance and limitations.
+
+### Acceptance matrix
+
+| Deliverable or requirement | Current state | Remaining work |
+|---|---|---|
+| Manufacturing model, arrivals, setup, breakdown and uncertainty | Implemented/tested | Final experimental condition coverage and interpretation |
+| Classical FIFO, SPT, EDD | Implemented, evaluated including 10×3, 25×3, 50×3 | Extend to required larger factory scenarios |
+| Factory scale of at least 5 machines and 50 jobs; high load at 100+ jobs | Not yet demonstrated for matched PPO and baselines | Design and verify larger/variable-size policy and scenarios; handle current job-count limit before exceeding it |
+| Three workload and due-date tightness levels | Infrastructure available; final matrix pending | Define matched configuration grid and report each level |
+| Masked RL / PPO | Working training, inference and compatibility validation | Final trained policy selection and optimization; current checkpoints restricted to 10×3 |
+| Scientific comparison on matched scenarios | Preliminary 30-seed and held-out imitation experiments documented | Final PPO checkpoints evaluated on frozen held-out instances: at least 30 test episodes/instances for RL and at least 10 independent random seeds per stochastic configuration, without test-driven tuning |
+| Reward ablation and robustness | Reward and robustness features implemented | Ablation of tardiness/setup/utilization objectives; unseen breakdown and job-mix tests; failure analysis |
+| Research questions and statistics | Paired analysis methodology and preliminary results available | Answer RQ1/RQ2 with final evidence, effect sizes, uncertainty and limitations |
+| Live controls and real-time game/AI connection | Unity Live and browser demonstrated; 10 protocol commands available | Formal speed-independence at 1×/2×/4×, start/pause/resume/reset/step acceptance, three selectable UI load levels and robust synchronization |
+| Live KPI and scheduling inspection | Final KPIs, decision/event display, Gantt, action masks, reward graphs demonstrated | Four required live KPIs throughout runs, explicit setup/idle metrics, machine/job inspection and RL state/action/target reporting |
+| UI, scene and graphics | Working live/replay prototype | Final industrial visuals, idle/working/setup/failure indicators, disruption/urgent-order notifications, camera pan/zoom or orbit, performance at 1280×720 and approximately 30 FPS |
+| Export and reproducibility | CSV/JSON export, benchmark data and analysis scripts validated | Persistent run store, matched scientific exports, dependency lock, clean-environment release reproduction |
+| Standalone game delivery | Pending | Unity Linux player build and execution, assets/licenses, final project/game-AI connection documentation |
+| Academic presentation and paper | Preliminary documentation and figures available | Final paper, 3–5-minute demo video, 10–12-minute presentation and live demo |
+
+The course brief requires two classical baselines (FIFO plus EDD or SPT), the RL state–action loop, reward ablation, an interactive deliverable, reproducible scientific comparisons and a matching paper. This project already implements all three classical rules. The final deliverable must still provide training curves and separate test results, disruption/ablation evidence, exported configs/data and the graphics generation code corresponding to the paper's figures. The brief specifies grade caps of 49/100 if the required AI or interactive/UI gate is unmet, 69/100 if experimental comparison/reproducibility is seriously incomplete, and 59/100 for a scientific paper with seriously incomplete research question, fair baseline, controlled protocol or result analysis. These are rubric rules, not predictions of the project's grade.
+
+The previous Phase 10.7 held-out results concern SPT imitation checkpoints **before the first PPO update**, not proof that the trained PPO policy beats SPT. The fixed-seed resource runs establish engineering behavior and are not additional held-out scientific episodes. Test counts, resource measurements and checklist progress cannot justify an overall project completion percentage.
+
+## 11. Open technical risks and constraints
+
+- Model object release was observed for all tracked objects in the cache tests. Process RSS can remain high after clear. Long-duration/native memory and GPU memory leaks are not ruled out; small positive warm slopes remain measurable. Concurrent resource regression is still pending.
+- The endpoint cleanup path that may mask a primary session exception when monitor disconnection also fails remains a review item. Previous targeted injected-failure tests passed; exhaustive combined failure/backpressure/security validation is outside the completed scope.
+- Browser exports were manually checked, but exact export/API cross-check automation and final publication-figure visual review remain pending.
+- Monitor state is bounded and in-process (history 60, trace 20,000); restart destroys live history. Archive backups and generated benchmark files must be saved before stopping the process if required.
+- PPO compatibility is currently limited to 10×3; larger baseline runs do not establish scaled-policy performance. Final scientific training, reward ablation and held-out evaluation are separate from resource regression.
+- Single-worker loopback development is the tested server configuration. The service is unauthenticated, not a production industrial control system. Unity compilation, 30 FPS target and standalone build acceptance remain open.
+- No later resource benchmark Git publication or exact final release status is asserted until local Git verification.
+
+---
+
 # Development Update — December 17–18, 2026
 
-> Latest verified development checkpoint. The earlier research roadmap uses Phase 11 for manufacturing robustness; the current engineering workstream uses Phase 11 for live bridge hardening (Phase 12.2 in the consolidated roadmap). These are separate numbering schemes.
+> Historical checkpoint ending with real-resource failure integration, before the subsequent final server and resource regression. Original test counts, roadmap state and next-session statements are retained for traceability. See the [current checkpoint](#development-update--december-18-2026-final-server-and-resource-regression) above. The research roadmap uses Phase 11 for manufacturing robustness; the separate engineering workstream uses Phase 11 for live integration and hardening (Phase 12 in the consolidated roadmap).
 
 ## 1. Executive summary
 
@@ -944,11 +1716,11 @@ Controller–adapter equivalence, decision/event stream consistency, scaled base
 cd ~/Projects/FactorySchedulingAI
 source .venv-cuda-test/bin/activate
 
-ruff check . && \\
-python -m compileall -q bridge/ tests/ && \\
-python -m pip check && \\
-node --check bridge/dashboard/dashboard.js && \\
-python -m pytest -q && \\
+ruff check . && \
+python -m compileall -q bridge/ tests/ && \
+python -m pip check && \
+node --check bridge/dashboard/dashboard.js && \
+python -m pytest -q && \
 git diff --check
 ```
 
@@ -1053,9 +1825,9 @@ git diff --check
 
 The local validation was performed on branch `main`, based on commit `c50bc07` (`fix(bridge): harden lifecycle, resource cleanup and exception safety`). At validation time the new test module was untracked and the existing tracked files were unchanged. Publication is a separate step.
 
-### Next engineering checkpoint
+### Historical next engineering checkpoint
 
-Resume at **11.3.3.5.6 — Final server regression**. Consolidate server acceptance and review remaining failure paths before closing the resource-hardening workstream. Then proceed to 11.3.3.6 final resource regression and 11.3.4 deterministic speed independence. The successful full Python regression does not replace these separate acceptance tasks or real Unity/network validation.
+At this checkpoint the next scheduled task was **11.3.3.5.6 — Final server regression** (subsequently completed; see current update). Consolidate server acceptance and review remaining failure paths before closing the resource-hardening workstream. Then proceed to 11.3.3.6 final resource regression and 11.3.4 deterministic speed independence. The successful full Python regression does not replace these separate acceptance tasks or real Unity/network validation.
 
 ## 10. Remaining limitations
 
@@ -1070,7 +1842,7 @@ Resume at **11.3.3.5.6 — Final server regression**. Consolidate server accepta
 
 # Development Update — December 15, 2026
 
-> Historical checkpoint for December 15. Original test counts, results and pending tasks are retained as recorded on that date. See the December 17–18 update above for current status.
+> Historical checkpoint for December 15. Original test counts, results and pending tasks are retained as recorded on that date. See the [latest December 18 update](#development-update--december-18-2026-final-server-and-resource-regression) for the December 18 engineering status; see Section 8.1 for the latest academic checkpoint.
 
 ## 1. Executive summary and delivery status
 
@@ -1479,7 +2251,7 @@ Priority is to complete the delivery-ready application and validation rather tha
 
 # Development Update — December 14, 2026
 
-> Historical checkpoint recorded on December 14. Its status, figures, pending milestones and target architecture describe that day only; see the December 17–18 update above for the current state.
+> Historical checkpoint recorded on December 14. Its status, figures, pending milestones and target architecture describe that day only; see the [latest December 18 update](#development-update--december-18-2026-final-server-and-resource-regression) for the December 18 engineering state; see Section 8.1 for the latest academic checkpoint.
 
 ## Current Project Status
 
