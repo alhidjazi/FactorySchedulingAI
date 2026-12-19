@@ -28,6 +28,7 @@ namespace FactorySchedulingAI.Live
         private readonly Dictionary<string, Station> stations = new Dictionary<string, Station>();
         private readonly Dictionary<string, Pallet> pallets = new Dictionary<string, Pallet>();
         private readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
+        private Material surfaceTemplate;
         private GameObject factoryRoot;
         private Camera sceneCamera;
         private float floorWidth;
@@ -67,11 +68,26 @@ namespace FactorySchedulingAI.Live
         private Material MaterialFor(Color color)
         {
             if (materials.TryGetValue(color, out Material existing)) return existing;
-            bool srp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
-            Shader shader = srp ? Shader.Find("Universal Render Pipeline/Lit") : Shader.Find("Standard");
-            if (shader == null) shader = Shader.Find("Unlit/Color");
-            if (shader == null) shader = Shader.Find("Sprites/Default");
-            var material = new Material(shader);
+            if (surfaceTemplate == null)
+            {
+                surfaceTemplate = Resources.Load<Material>("LiveFactorySurface");
+
+                if (surfaceTemplate == null ||
+                    surfaceTemplate.shader == null ||
+                    surfaceTemplate.shader.name != "Standard" ||
+                    !surfaceTemplate.shader.isSupported)
+                {
+                    throw new System.InvalidOperationException(
+                        "LiveFactorySurface requires a supported Standard shader.");
+                }
+
+                Debug.Log(
+                    "Live factory surface shader: " +
+                    surfaceTemplate.shader.name
+                );
+            }
+
+            var material = new Material(surfaceTemplate);
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
             if (material.HasProperty("_Color")) material.SetColor("_Color", color);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.30f);
