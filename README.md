@@ -2,15 +2,15 @@
 
 ![Tests](https://img.shields.io/badge/tests-1359%20passed-brightgreen) ![Ruff](https://img.shields.io/badge/Ruff-passing-brightgreen) ![Held-out scenarios](https://img.shields.io/badge/held--out%20scenarios-30-blue)
 
-**Last verified: December 19, 2026 — 1,359 passing Python tests and 21 passing subtests (68.68 seconds).**
+**Last verified: December 19, 2026 — 1,359 passing Python tests and 21 passing subtests (73.32 seconds), Ruff and dependency checks passed, final Linux smoke tests 2/2 passed.**
 
-**Current milestone:** Academic C10.1–C10.9 completed: 180 official comparison runs, 270 baseline scalability runs, six statistical tables, ten publication-oriented figures (20 graphical files), and deterministic same-environment reproduction verified. The Python–Unity live bridge, browser analytics and final server regression remain integrated for the tested local scope.
+**Current milestone:** Academic C10.1–C10.10 is complete for the nominal research protocol; Unity U01–U10.3 local acceptance and final graphics-corrected Linux build are verified. The production entry scene is `FactoryLive.unity`. Final validation used source commit `af9ff652abd3330a2452520521892d1e21a7c207`.
 
-**Next:** C10.10 documentation and Git publication; preserve the local scientific artifacts; prioritize Unity acceptance and academic submission with the remaining course requirements and scientific limitations explicitly documented.
+**Project status:** Working locally accepted research and interactive digital-twin prototype. Four scheduling algorithms run against Python through Unity; standard and combined scenarios, lifecycle controls, visualization, reconnect and shutdown were verified. The official 30-scenario held-out experiment shows that SPT outperforms the evaluated trained PPO policies on the principal scheduling costs. These results do not establish PPO superiority, generalization to larger factories, or industrial production readiness.
 
-**Project status:** Working research and interactive simulation prototype. The nominal 10×3 trained PPO comparison is complete and SPT outperforms the evaluated policies. Required scaled PPO/robustness and reward ablation, Unity standalone acceptance, and academic submission remain open. The older engineering cache checklist remains separate (C01–C09 verified).
+**Next:** U10.4 final documentation, release archive verification and publication of the final commits; complete remaining academic submission materials and explicitly report uncompleted research requirements.
 
-**Documentation navigation:** [Current roadmap](#10-development-roadmap) · [December 19 academic evaluation, results and reproduction](#81-c10-academic-evaluation--december-19-2026) · [Previous engineering checkpoint](#development-update--december-18-2026-final-server-and-resource-regression) · [Historical imitation results](#phase-107--held-out-test-results) · [Historical bridge hardening](#development-update--december-1718-2026) · [Historical live results](#development-update--december-15-2026).
+**Documentation navigation:** [Final Unity release and acceptance](#111-final-unity-release-and-acceptance) · [Current roadmap](#10-development-roadmap) · [December 19 academic evaluation, results and reproduction](#81-c10-academic-evaluation--december-19-2026) · [Previous engineering checkpoint](#development-update--december-18-2026-final-server-and-resource-regression) · [Historical imitation results](#phase-107--held-out-test-results) · [Historical bridge hardening](#development-update--december-1718-2026) · [Historical live results](#development-update--december-15-2026).
 
 ## Research Project
 
@@ -530,17 +530,17 @@ Breakdown/repair, processing-time uncertainty and sequence-dependent setup are s
 
 ### Phase 12: Live Integration, Resource Validation and Visualization
 
-**Status: Working local prototype — final server regression completed; final resource regression in progress.**
+**Status: Local editor and Linux player acceptance completed; final server regression completed; extended resource/concurrency research remains open.**
 
 - FastAPI, WebSocket protocol 1.0, per-session controller, shared CPU model registry and read-only monitor implemented.
-- Unity live/replay and browser analytics demonstrated; final standalone release and advanced telemetry pending.
+- FactoryLive editor and final Linux standalone player accepted; FactoryReplay retained as an optional scene; browser analytics demonstrated. Advanced telemetry remains a separate task.
 - Real-resource failure tests, shutdown/restart, network contracts and dashboard acceptance verified.
 - New repeatable baseline/PPO resource benchmark package; 198 completed resource simulations and 56 analysis artifacts.
 - Cache ownership, lifecycle and refresh stress tests completed through engineering C09. The remaining engineering cache and concurrent/speed acceptance items are not closed by the separate December 19 academic C10 workstream.
 
 ## 6. Testing and Code Quality
 
-**Latest user-confirmed: December 19, 2026 — 1,359 passed, 21 subtests passed in 68.68 seconds.** The 915-case December 18 suite expanded by 444 top-level cases for the academic pipeline. Ruff, Python compilation, dependency integrity and Git whitespace checks passed. Prior bridge/resource and dashboard validation are retained as historical results.
+**Latest user-confirmed: December 19, 2026 — 1,359 passed, 21 subtests passed in 73.32 seconds**, at source commit `af9ff652abd3330a2452520521892d1e21a7c207`. Ruff, dependency integrity and Git whitespace checks passed; final regression exit code was 0. Python compilation also passed at the earlier academic checkpoint. The 915-case December 18 suite expanded by 444 top-level cases for the academic pipeline. Prior bridge/resource and dashboard validation are retained as historical results; see Section 11.1 for separate Unity acceptance evidence.
 
 | Current validation | Result |
 |---|---|
@@ -833,7 +833,7 @@ SPT imitation reduced mean total tardiness by 40.1% against FIFO and 37.4% again
 
 ## 8.1. C10 Academic Evaluation — December 19, 2026
 
-**Status:** Nominal 10×3 academic comparison, baseline computational scalability, paired statistical analysis, visualization and same-environment reproducibility verified. C10.10 documentation and Git publication are the closing actions. This academic C10 workstream is distinct from the previously planned engineering cache item also called C10 (11.3.3.6.5).
+**Status:** Nominal 10×3 academic comparison, baseline computational scalability, paired statistical analysis, visualization and same-environment reproducibility verified. C10.10 documentation was committed and pushed at `6f32e3d`; the academic evidence archive was created separately. This academic C10 workstream is distinct from the previously planned engineering cache item also called C10 (11.3.3.6.5).
 
 ### Protocol and provenance
 
@@ -961,7 +961,7 @@ Output: `results/c10_visualization/official_20261219T144255Z/`, visualization co
 
 ### Final regression and reproducibility (C10.9)
 
-On December 19 the user-confirmed full suite returned **1,359 passed, 21 subtests passed in 68.68 s**. Ruff, dependency integrity, Python compilation and Git diff whitespace checks passed. This is an increase of 444 top-level test cases from the December 18 checkpoint (915); subtests are separately reported, not added to the top-level total.
+At the earlier December 19 academic checkpoint the user-confirmed full suite returned **1,359 passed, 21 subtests passed in 68.68 s** (the later final release regression took 73.32 s with the same count). Ruff, dependency integrity, Python compilation and Git diff whitespace checks passed. This is an increase of 444 top-level test cases from the December 18 checkpoint (915); subtests are separately reported, not added to the top-level total.
 
 The one complete replay at `results/c10_reproducibility/replay_20261219T150333Z/` used source commit `285e150a2c21af4768e0fff5adcb8593adc62865`. Its official comparison completed in 3.7954 s and scalability in 31.8886 s. Repeated inputs passed hash/provenance validation; all 180 compared raw records and their frozen checkpoint metadata, 120 scenario-level records, 30 PPO variability records, all six statistical CSVs and 270 deterministic scalability records (workload/event counts and eight KPIs) matched at the specified numeric tolerance (rtol 1e-10, atol 1e-11). Runtime, RSS snapshots, process IDs, wall-clock timestamps and per-run file hashes are not expected to repeat exactly. This is a same-environment replay of deterministic outcomes, not independent external replication or proof of a clean-install release.
 
@@ -1012,14 +1012,14 @@ The preceding 180 and 270 cases are the canonical comparison and scaling dataset
 | Item | Current acceptance |
 |---|---|
 | C10.1–C10.9 academic pipeline | Passed for the nominal protocol and classical 10/25/50×3 scalability |
-| C10.10 README and Git publication | Documentation prepared; commit/push must be confirmed on the local repository |
+| C10.10 README and Git publication | Academic documentation published at `6f32e3d`; local academic evidence archive preserved |
 | Reward ablation and final robustness matrix | Not completed; setup/utilization reward variants, three workloads and due-date levels, unseen disruptions require evidence |
 | Required larger factory and high load | Classical sizes 10/25/50 jobs on 3 machines verified; at least 5 machines with 50 jobs and 100+ high load are not yet demonstrated for matched PPO |
-| Unity / live system | Framework, live connection and scenarios demonstrated; formal 1×/2×/4× deterministic acceptance, four live KPIs, final editor/player build and delivery checks remain |
+| Unity / live system | Editor, live connection, four schedulers, dynamic scenarios, standalone lifecycle, reconnect/shutdown and final corrected Linux build accepted locally; formal matched 1×/2×/4× matrix and continuous KPI telemetry requirements remain separate |
 | Engineering cache and concurrency | Cache C01–C09 historical acceptance retained; remaining cache/comparative/concurrent acceptance not closed by academic C10 |
 | Paper, presentation and demo | Use the verified negative findings, figures, precise scope and reproducibility evidence; finish the paper, 10–12-minute presentation and 3–5-minute demo |
 
-The immediate submission priorities are to confirm the repository publication, independently preserve local artifacts, verify the Unity build/live demo, and finalize academic reporting with limitations explicitly stated. Prioritize the outstanding course-mandated requirements within the remaining time; no overall completion percentage or guarantee of rubric compliance is inferred from the test inventory.
+The immediate submission priorities are to verify the final delivery archive, publish the final Unity/documentation commits, and finalize academic reporting with limitations explicitly stated. Academic artifacts and the corrected Unity build already exist locally. Prioritize the outstanding course-mandated requirements within the remaining time; no overall completion percentage or guarantee of rubric compliance is inferred from the test inventory.
 
 
 ## 9. Development Session — December 12–13, 2026
@@ -1046,28 +1046,207 @@ The immediate submission priorities are to confirm the repository publication, i
 | 10.6 | Extended multi-seed PPO training and warm-start experiments | Completed for the 10k and 50k budgets |
 | 10.7 | Held-out evaluation and paired statistical analysis | Nominal 10×3 trained-policy results and historical SPT imitation evaluated separately |
 | 11 | Advanced manufacturing scenarios and robustness | Implemented and tested; final experimental interpretation pending |
-| 12 | Unity live and replay visualization | Live integration demonstrated; industrial redesign and standalone build pending verification |
+| 12 | Unity live and replay visualization | FactoryLive editor and corrected standalone Linux player accepted; FactoryReplay retained as optional |
 | 12.1 | Browser analytics | Live dashboard and CSV/JSON exports demonstrated; Python regression passed; advanced analytics pending |
 | 12.2 | Bridge lifecycle, failure handling and final server regression | Completed for tested local scope; 557 bridge tests, real-network and browser acceptance |
 | 12.3 | Final resource regression, benchmark infrastructure and cache stress | In progress; prior 198 resource simulations; engineering cache C09 complete; remaining cache/concurrency not closed |
-| 12.4 | Deterministic speed independence and final lifecycle acceptance | Pending |
+| 12.4 | Deterministic speed independence and final lifecycle acceptance | Pause/manual step/resume and 1×→4× determinism verified; formal matched 1×/2×/4× matrix remains open |
 | 12.5 | Advanced telemetry/dashboard, persistence and Unity synchronization | Pending |
-| 12.6 | End-to-end integration, industrial Unity build and release acceptance | Pending |
-| 13 | Final research documentation and scientific delivery | Nominal academic C10.1–C10.9 complete; documentation/publication, larger/robust PPO, ablation, paper, demo and presentation pending |
+| 12.6 | End-to-end integration, industrial Unity build and release acceptance | Local Linux x86-64 release and smoke verification passed; final delivery archive/publication next |
+| 13 | Final research documentation and scientific delivery | Nominal academic C10.1–C10.10 complete; final release documentation prepared; larger/robust PPO, ablation, paper, demo and presentation remain |
 
 Phase 10.6 evaluated the 10k and 50k budgets across multiple model seeds. Historical warm-start imitation evidence is distinct from the academic C10 comparison of the three validation-selected 50k PPO runs. A verified clean-install dependency lock remains planned.
 
 The current model is restricted to 10x3: observation/action dimensions are 109/30, compared with 244/75 for 25x3 and 469/150 for 50x3. Separate models or a redesigned variable-size representation are required. Breakdown injection, processing uncertainty and sequence-dependent setup are implemented and tested. Final robustness experiment interpretation remains pending.
 
-**Immediate delivery checkpoint:** Academic C10.10 documentation and Git publication, preserve results/checkpoints, then Unity acceptance and remaining academic requirements. The previously planned engineering cache and concurrency milestones remain separate; see the [historical engineering roadmap](#9-current-engineering-roadmap-and-next-session) and the [current academic completion boundaries](#current-delivery-priorities-and-scientific-limits).
+**Immediate delivery checkpoint:** U10.4 — verify and package the final tested source, Linux player, academic artifacts and acceptance evidence; publish final Git commits after verification. The previously planned engineering cache and concurrency milestones remain separate; see the [historical engineering roadmap](#9-current-engineering-roadmap-and-next-session) and the [current academic completion boundaries](#current-delivery-priorities-and-scientific-limits).
 
 ## 11. Unity-Based Factory Visualization and Web Dashboard
 
-**Status: Live integration demonstrated in Unity 6.3 LTS; offline replay preserved.**
+**Status: FactoryLive accepted in Unity 6.3 LTS and in the final corrected standalone Linux x86-64 player.**
 
-Python remains responsible for scheduling and experimental data. Unity provides interactive factory visualization and lifecycle controls, while a separate browser dashboard observes the same run and provides real-time charts, event-derived Gantt timelines and CSV/JSON exports.
+Python remains responsible for scheduling, simulation time and metrics. Unity provides interactive factory visualization, a live timeline/Gantt, comparison panel, scheduling-agent inspection and lifecycle controls. The browser dashboard observes the same server runs and provides charts, traces and CSV/JSON exports. The main scene is `Assets/Scenes/FactoryLive.unity`, not the older offline replay. The replay scene is retained for optional use, but is not the default production entry point.
 
-The live mode has been exercised with the four algorithms and standard/combined conditions. The December 18 server regression verified monitor history, disconnect behavior, manual dashboard exports, HTTP contracts, real WebSocket scheduling and server restart. The industrial visualization and Unity analytics expansion still requires its own final editor and player acceptance. See the [latest engineering checkpoint](#development-update--december-18-2026-final-server-and-resource-regression) and the historical December 15 update for architecture, validated runs and launch instructions. Final live KPI telemetry, speed independence, matched export validation, Unity compilation and standalone build remain separate acceptance tasks.
+The final build was verified against the existing deterministic reference cases. See Section 11.1 for the detailed acceptance record and artifact instructions.
+
+## 11.1. Final Unity release and acceptance
+
+### Release identity and architecture
+
+| Field | Verified value |
+|---|---|
+| Date | December 19, 2026 |
+| Product | Factory Scheduling AI |
+| Company | FactorySchedulingAI |
+| Unity | 6000.3.27f2 (Unity 6.3 LTS) |
+| Primary scene | `Assets/Scenes/FactoryLive.unity` |
+| Optional replay | `Assets/Scenes/FactoryReplay.unity` (not enabled by default) |
+| Target | Standalone Linux x86-64 |
+| Default window | 1440 × 900, windowed |
+| Backend | Python 3.11.9, FastAPI/Uvicorn and WebSocket protocol 1.0 |
+| WebSocket | `ws://127.0.0.1:8000/ws` |
+| Final tested source | `af9ff652abd3330a2452520521892d1e21a7c207` |
+| Final player directory | `~/FactorySchedulingAI-delivery/LinuxFinal_RenderFix_20261219T184025Z` |
+| Player executable | `FactorySchedulingAI.x86_64` |
+| Final uncompressed directory size | Approximately 82 MiB (reported by du) |
+| Rendering | Built-in pipeline, Standard material verified in player log |
+
+The live scene includes three-dimensional CNC-style workcells, job indicators and conveyor geometry, machine-state colors (idle, processing, setup and down), configurable scenarios and speed controls, production analytics, scheduling decisions and recent events. Classical schedulers and deterministic MaskablePPO are offered by the same live server. PPO uses checkpoints compatible with the selected factory shape; the validated models have fixed 10×3 observation/action spaces (109/30). The final delivery uses a separate Python backend rather than embedding the scheduler or training a model inside Unity.
+
+### Unity acceptance ledger (U01–U10.3)
+
+The following results are based on the developer's local command outputs and reported visual acceptance. They are separate engineering tests, not additional independent scientific samples or additions to the Python test count.
+
+| Phase | Acceptance | Evidence |
+|---|---|---|
+| U01 | Project inventory | Unity version, live/replay scenes, runtime scripts and editor tooling identified |
+| U02 | Editor compilation and Console | Batch exit 0; no reported C# compiler errors/warnings; Console visually checked |
+| U03 | Python–Unity live connection | Health, capabilities and live WebSocket session verified |
+| U04 | Standard scheduler acceptance | FIFO, SPT, EDD, PPO: 4/4 reported; reference makespans matched |
+| U05 | Dynamic manufacturing | 16/16 reported (4 algorithms × breakdown, uncertainty, setup and combined); first 12 independently printed before completing combined cases |
+| U06 | Lifecycle and speed | 12/12 checks reported |
+| U07 | KPI, Gantt and AI inspection | Visual checks and trace/KPI validation reported |
+| U08 | Standalone Linux build | Build exit 0, executable/data/UnityPlayer.so present; dependency checks reported passed |
+| U09.3–4 | Standalone standard/combined | 8/8 scripted checks, deterministic reference makespans |
+| U09.5–6 | Standalone lifecycle, determinism and UI | 15/15 scripted checks plus reported KPI/Gantt/AI visual checks |
+| U09.7 | Reconnect and shutdown | 17/17 scripted checks |
+| U09.8 | Runtime evidence | Snapshots and runtime evidence saved separately |
+| U10.1–2 | Production scene, name and rendering correction | FactoryLive default; Factory Scheduling AI product name; final Standard-material build |
+| U10.3 | Final regression and smoke | 1,359 Python tests + 21 subtests; 2/2 final player smoke tests; shutdown and build checksums passed |
+| U10.4 | Documentation and delivery | This documentation is prepared; final archive verification and publication must be confirmed locally |
+
+### Standalone standard and combined reference cases
+
+All runs use seed 42 and 10 jobs × 3 machines. Standard has no disturbances. Combined uses M1 breakdown at simulation time 25, repair duration 5 (repair at time 30), processing-time uncertainty ±20%, three setup families and setup time scale 1. PPO uses `protocol_seed42_50k` with deterministic prediction.
+
+| Scenario | Algorithm | Makespan | Total tardiness | Decisions | Result |
+|---|---|---:|---:|---:|---|
+| Standard | FIFO | 87.98 | 227.63 | 32 | PASS |
+| Standard | SPT | 76.25 | 121.63 | 32 | PASS |
+| Standard | EDD | 82.98 | 141.14 | 32 | PASS |
+| Standard | PPO | 97.25 | 260.36 | 32 | PASS |
+| Combined | FIFO | 96.25 | 276.41 | 32 | PASS |
+| Combined | SPT | 94.31 | 203.82 | 32 | PASS |
+| Combined | EDD | 98.89 | 214.92 | 32 | PASS |
+| Combined | PPO | 107.28 | 341.35 | 32 | PASS |
+
+The automated acceptance checked completion, 10 job completion times, 32 decisions, finite principal metrics, no simulation error, no trace truncation and reference makespan agreement within 0.005. These fixed-instance results verify integration invariants; they are not the official 30-seed held-out experiment in Section 8.1.
+
+The lifecycle test preserved the paused simulation time (16.022137149545486), step count (5) and decision count (5) after waiting. A single step incremented the step count to 6 and left the run paused. Changing speed from 1× to 4× preserved the paused simulation state. Resume produced the reference PPO combined result: makespan 107.28400670055588 and total tardiness 341.3466605963928. The separately reported reconnect test created a fresh idle session with no stale state, completed a standard SPT run at 20×, preserved archived completed runs after disconnect and left the Python server healthy. Speed is adapter-step cadence rather than the simulated clock. This does not replace a fully replicated matched 1×/2×/4× speed experiment.
+
+### Production-scene and rendering fixes
+
+| Commit | Purpose |
+|---|---|
+| `6f32e3d` | C10 academic documentation and reproducibility results (published) |
+| `808c04a` | Default production scene and player product name; optional replay build no longer overwrites global default settings |
+| `af9ff65` | Preserve Standard material in standalone live factory builds |
+
+The initial standalone default-player verification exposed a visual discrepancy: portions of M1/M2 and conveyor geometry in the player did not match the editor. The production scene and controls were already correct. Rather than replacing the scene, the correction pins a real Standard material asset:
+
+- `unity-client/Assets/Resources/LiveFactorySurface.mat` and its tracked `.meta` preserve a direct built-in shader reference across build preprocessing.
+- `LiveFactoryView.cs` loads the template with `Resources.Load<Material>("LiveFactorySurface")`, verifies the supported Standard shader, clones it for runtime colors, and retains the existing material cache.
+- Opaque material settings include depth writing, metallic 0 and glossiness 0.30. Missing or unsupported materials now fail explicitly instead of silently selecting a fallback shader.
+- The corrected player log contains `Live factory surface shader: Standard`; the developer visually confirmed that the scene now displays correctly in the Linux player.
+
+This is evidence of restored visual appearance on the tested machine, not a formal pixel-identical comparison or proof of compatibility with URP/HDRP, other GPUs or operating systems. Do not substitute the previous uncorrected executable for the final release.
+
+### Final regression and corrected-player smoke results
+
+The final regression at `af9ff652abd3330a2452520521892d1e21a7c207` completed with exit code 0.
+
+| Check | Final result |
+|---|---|
+| Python full regression | 1,359 passed, 21 subtests passed in 73.32 seconds |
+| Ruff | All checks passed |
+| pip check | No broken requirements found |
+| Git diff whitespace | Passed |
+| Final player shader | Standard verified in runtime log |
+| Final standalone smoke | 2/2 passed |
+| Final shutdown | 0 connected sessions; backend healthy |
+| Monitor archive at shutdown | 47 archived runs (not a claim that all 47 completed) |
+| Final build SHA-256 inventory | All listed files verified |
+
+| Final smoke case | Makespan | Total tardiness | Decisions | Result |
+|---|---:|---:|---:|---|
+| SPT Standard | 76.25 | 121.63000000000002 | 32 | PASS |
+| PPO Combined | 107.28400670055588 | 341.3466605963928 | 32 | PASS |
+
+The two corrected-player runs finished all 10 jobs and matched the same reference metrics without errors or truncated traces. The final smoke summary records run IDs `efbb1f65f0ce416d860a18c51911f91f` (SPT) and `fe377691765d4083862389f52e01f147` (PPO). The prior 8/8, 15/15 and 17/17 standalone checks applied to the earlier tested live build; the final material-only correction has its own 2/2 acceptance and full Python regression. No test totals are added across these distinct checkpoints.
+
+### Launch the final release
+
+From the original repository, use the already validated Python environment and frozen models. If starting from a delivery archive, unpack its academic evidence into the source tree first (see the package's START_HERE instructions). A fresh dependency installation was not independently verified; the package includes the observed Python version and package inventory rather than claiming a portable exact lock.
+
+Terminal 1:
+
+```bash
+cd ~/Projects/FactorySchedulingAI
+source .venv-cuda-test/bin/activate
+python -m pip check
+python -m uvicorn bridge.server:app --host 127.0.0.1 --port 8000
+```
+
+Terminal 2:
+
+```bash
+curl -fsS http://127.0.0.1:8000/health | python -m json.tool
+curl -fsS http://127.0.0.1:8000/api/v1/capabilities | python -m json.tool
+cd ~/FactorySchedulingAI-delivery/LinuxFinal_RenderFix_20261219T184025Z
+./FactorySchedulingAI.x86_64 -screen-fullscreen 0 -screen-width 1440 -screen-height 900
+```
+
+In the player, connect to `ws://127.0.0.1:8000/ws`. Select a scheduler, seed 42, 10 jobs and 3 machines. For the standard reference, leave all three disturbance options disabled, select SPT, configure and start. For the combined PPO reference, select the frozen seed-42 50k checkpoint, enable all three disturbances, configure and start. Inspect the factory floor, KPI/comparison panel, timeline and scheduling-agent details. Disconnect and exit the player; verify that the backend remains healthy. The web dashboard is available at `http://127.0.0.1:8000/dashboard`.
+
+### Rebuild from source (optional)
+
+Close the Unity Editor before building. The following uses the tested editor and a new output directory; it is not required to run the packaged player.
+
+```bash
+cd ~/Projects/FactorySchedulingAI
+UNITY_EDITOR="$HOME/Unity/Hub/Editor/6000.3.27f2/Editor/Unity"
+BUILD_DIR="$HOME/FactorySchedulingAI-delivery/LinuxRebuild_$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "$BUILD_DIR"
+"$UNITY_EDITOR" -batchmode -nographics -quit \
+    -projectPath "$PWD/unity-client" \
+    -executeMethod FactoryLiveSceneBuilder.BuildLinuxBatch \
+    -live-build-path "$BUILD_DIR/FactorySchedulingAI.x86_64" \
+    -logFile "$BUILD_DIR/build.log"
+```
+
+Check exit status, the successful build message, executable, `UnityPlayer.so`, data directory, required shared libraries and runtime shader log. Launch the new build and repeat visual and functional smoke checks before replacing the accepted player.
+
+### Evidence and delivery provenance
+
+All exact paths below refer to the developer's local delivery directory. Scientific artifacts and the final executable are separate from Git-tracked source.
+
+| Evidence | Local path relative to delivery root |
+|---|---|
+| Academic results, figures, replay and three frozen models | `academic_evidence_20261219.tar.gz` |
+| Final accepted Linux player | `LinuxFinal_RenderFix_20261219T184025Z/` |
+| Editor compilation log | `unity_acceptance/u02_compile_20261219T151835Z.log` |
+| Initial standalone build log | `unity_acceptance/u08_linux_build_20261219T160928Z.log` |
+| Standalone acceptance | `unity_acceptance/u09_standalone/` |
+| Corrected player build log | `unity_acceptance/u10_render_fixed_build_20261219T184025Z.log` |
+| Final acceptance | `unity_acceptance/u10_render_fixed_acceptance/` |
+
+The academic evidence archive's recorded SHA-256 is `6962633ef64c74c2253a59336262616df8cfeac9a455ad64be5092d7c6a9f9bf`. It includes the official comparison, baseline scalability, statistical outputs, academic visualization, reproducibility replay and the three 50k-budget checkpoints with protocol and training/validation logs. The final acceptance directory contains:
+
+- `final_smoke_summary.json`, `before_smoke.json`, `after_smoke.json`
+- `after_shutdown.json`, `final_health.json`
+- `final_regression.log`, `final_player_runtime.log`
+- `build_source_commit.txt`, `final_build_sha256.txt`
+- `python_version.txt`, `python_packages.json`
+
+Package the final player, Git-tracked source, academic archive, acceptance evidence, README and launch instructions together. Preserve the recorded build-source commit separately from the later documentation commit and verify per-file and archive SHA-256 checksums. An exported source snapshot does not include Git history; use the recorded commits from the published Git repository for official provenance-sensitive reproduction. The final documentation commit need not rebuild the player if it changes only documentation. Review all evidence for private paths or credentials before external distribution. Historical debug logs should not be confused with the corrected player evidence.
+
+### Remaining research and runtime boundaries
+
+- The local release is accepted for the tested Linux machine. No guarantee of clean-install portability, Windows/macOS builds or continuous operation on an industrial factory is made.
+- FactoryReplay remains available but was not separately retested with the final corrected player.
+- The server is designed for local demonstrations; monitor history is bounded and stored in memory. Authentication, durable storage, deployment security and expanded concurrent/long-running acceptance are not implied.
+- Formal matched speed/telemetry matrices, complete robustness/generalization research, larger matched PPO policies, reward ablation and remaining academic deliverables are not closed by this release.
+- Report the observed PPO performance honestly; all four algorithms function correctly even though SPT is the stronger nominal scheduling baseline.
 
 ## 12. Research Methodology
 
@@ -1101,9 +1280,9 @@ The evaluation will consider both scheduling efficiency and the ability to maint
 
 **Research Project:** AI-Based Dynamic Factory Production Scheduling Using Reinforcement Learning
 
-**Current Milestone** — Academic C10.1–C10.9 verified; 1,359 passing tests and 21 passing subtests; nominal comparison, statistical analysis, visualization and replay complete
+**Current Milestone** — Academic C10.1–C10.10 and final local Unity U01–U10.3 acceptance verified; 1,359 passing tests and 21 passing subtests; corrected Linux player 2/2 final smoke tests passed
 
-**Next Milestone** — C10.10 documentation and publication; Unity delivery acceptance and final academic submission priorities
+**Next Milestone** — U10.4 final archive verification and Git publication; complete the academic submission and report remaining scientific limitations
 
 **Research Approach:** Simulation-Based Experimental Research
 
@@ -1593,6 +1772,8 @@ The previous Phase 10.7 held-out results concern SPT imitation checkpoints **bef
 
 # Development Update — December 17–18, 2026
 
+> Historical session snapshot. Pending items and test counts below describe this date; the definitive current delivery status is in Sections 8.1, 10 and 11.1.
+
 > Historical checkpoint ending with real-resource failure integration, before the subsequent final server and resource regression. Original test counts, roadmap state and next-session statements are retained for traceability. See the [current checkpoint](#development-update--december-18-2026-final-server-and-resource-regression) above. The research roadmap uses Phase 11 for manufacturing robustness; the separate engineering workstream uses Phase 11 for live integration and hardening (Phase 12 in the consolidated roadmap).
 
 ## 1. Executive summary
@@ -1841,6 +2022,8 @@ At this checkpoint the next scheduled task was **11.3.3.5.6 — Final server reg
 ---
 
 # Development Update — December 15, 2026
+
+> Historical session snapshot. Pending items and test counts below describe this date; the definitive current delivery status is in Sections 8.1, 10 and 11.1.
 
 > Historical checkpoint for December 15. Original test counts, results and pending tasks are retained as recorded on that date. See the [latest December 18 update](#development-update--december-18-2026-final-server-and-resource-regression) for the December 18 engineering status; see Section 8.1 for the latest academic checkpoint.
 
@@ -2250,6 +2433,8 @@ Priority is to complete the delivery-ready application and validation rather tha
 ---
 
 # Development Update — December 14, 2026
+
+> Historical session snapshot. Pending items and test counts below describe this date; the definitive current delivery status is in Sections 8.1, 10 and 11.1.
 
 > Historical checkpoint recorded on December 14. Its status, figures, pending milestones and target architecture describe that day only; see the [latest December 18 update](#development-update--december-18-2026-final-server-and-resource-regression) for the December 18 engineering state; see Section 8.1 for the latest academic checkpoint.
 
