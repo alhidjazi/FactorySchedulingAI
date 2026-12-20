@@ -162,6 +162,18 @@ flowchart TB
     S --> E["Offline experiments and statistical analysis"]
 ```
 
+### Interactive Architecture Diagram
+
+Explore the FactorySchedulingAI repository through an interactive
+architecture diagram powered by GitDiagram.
+
+The diagram provides an additional repository-level view of the
+system components, module relationships, and source code organization.
+
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/alhidjazi/factoryschedulingai?utm_source=readme&utm_medium=badge)
+
+[Explore the interactive architecture diagram](https://gitdiagram.com/alhidjazi/factoryschedulingai)
+
 ### Repository structure
 
 ```text
