@@ -209,6 +209,11 @@ namespace FactorySchedulingAI.Live
                 + ",\"seed\":" + seed + ",\"job_count\":" + jobs
                 + ",\"machine_count\":" + machines
                 + ",\"processing_time_uncertainty\":" + Number(uncertainty);
+            int releaseWindow = jobs <= 10 ? 20 :
+                jobs <= 25 ? 30 : jobs <= 50 ? 60 : 120;
+
+            scenario += ",\"max_release_time\":" + releaseWindow;
+
             if (breakdown)
                 scenario += ",\"breakdown\":{\"machine_id\":\"M1\",\"breakdown_time\":25,\"repair_time\":5}";
             if (setup)

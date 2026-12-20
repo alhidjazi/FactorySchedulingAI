@@ -136,6 +136,7 @@ class ScenarioSettings(BridgeModel):
         return self
 
 
+
 class ConfigurePayload(BridgeModel):
     scheduler: SchedulerType = SchedulerType.PPO
 
@@ -157,17 +158,6 @@ class ConfigurePayload(BridgeModel):
         le=20.0,
     )
 
-    @model_validator(mode="after")
-    def validate_model_compatibility(self):
-        if self.scheduler == SchedulerType.PPO and (
-            self.scenario.job_count != 10
-            or self.scenario.machine_count != 3
-        ):
-            raise ValueError(
-                "Current PPO models require a 10x3 scenario."
-            )
-
-        return self
 
 
 class SpeedPayload(BridgeModel):
