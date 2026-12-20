@@ -115,15 +115,34 @@ def test_valid_combined_scenario():
     assert scenario.processing_time_uncertainty == 0.2
 
 
-def test_ppo_rejects_incompatible_dimensions():
-    with pytest.raises(ValidationError):
-        ConfigurePayload(
-            scheduler="PPO",
-            scenario={
-                "job_count": 20,
-                "machine_count": 5,
-            },
-        )
+
+@pytest.mark.parametrize(
+    "jobs,machines",
+    [
+        (10, 3),
+        (25, 3),
+        (50, 5),
+        (100, 5),
+    ],
+)
+def test_ppo_schema_accepts_valid_scale(jobs, machines):
+    configuration = ConfigurePayload(
+        scheduler=SchedulerType.PPO,
+        scenario=ScenarioSettings(
+            scenario_id=f"ppo_{jobs}x{machines}",
+            job_count=jobs,
+            machine_count=machines,
+        ),
+        model_id=f"test_model_{jobs}x{machines}",
+    )
+
+    assert configuration.scheduler == SchedulerType.PPO
+    assert configuration.scenario.job_count == jobs
+    assert configuration.scenario.machine_count == machines
+    assert configuration.model_id == (
+        f"test_model_{jobs}x{machines}"
+    )
+
 
 
 @pytest.mark.parametrize(
@@ -200,3 +219,26 @@ def test_valid_speed():
     payload = SpeedPayload(simulation_speed=2.0)
 
     assert payload.simulation_speed == 2.0
+
+
+
+@pytest.mark.parametrize(
+    "jobs,machines",
+    [
+        (0, 3),
+        (101, 5),
+        (10, 0),
+        (100, 21),
+        (-1, 3),
+        (50, -1),
+    ],
+)
+def test_ppo_schema_rejects_invalid_scale(jobs, machines):
+    with pytest.raises(ValidationError):
+        ConfigurePayload(
+            scheduler=SchedulerType.PPO,
+            scenario={
+                "job_count": jobs,
+                "machine_count": machines,
+            },
+        )

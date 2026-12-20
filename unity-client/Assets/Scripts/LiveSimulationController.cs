@@ -106,13 +106,57 @@ namespace FactorySchedulingAI.Live
             }
         }
 
+        public BridgeModelInfo[] CompatibleModels()
+        {
+            if (!int.TryParse(jobsText, out int jobs) ||
+                !int.TryParse(machinesText, out int machines))
+                return Array.Empty<BridgeModelInfo>();
+
+            return Array.FindAll(Models, model =>
+                model.job_count == jobs &&
+                model.machine_count == machines);
+        }
+
+        public void SelectScale(int jobs, int machines)
+        {
+            jobsText = jobs.ToString(CultureInfo.InvariantCulture);
+            machinesText = machines.ToString(CultureInfo.InvariantCulture);
+
+            string preferred = jobs == 10 && machines == 3
+                ? "protocol_seed42_50k"
+                : "r06_" + jobs + "x" + machines + "_seed44";
+
+            var compatible = CompatibleModels();
+
+            var selected = Array.Find(compatible,
+                model => model.model_id == preferred);
+
+            modelId = selected != null
+                ? selected.model_id
+                : compatible.Length > 0
+                    ? compatible[0].model_id
+                    : "";
+
+            if (compatible.Length == 0 &&
+                schedulers[schedulerIndex] == "PPO")
+            {
+                schedulerIndex = Array.IndexOf(schedulers, "SPT");
+                Message = "No compatible PPO checkpoint. SPT selected.";
+            }
+        }
+
         public void CycleModel(int direction)
         {
-            if (Models.Length == 0) return;
-            int index = Array.FindIndex(Models, model => model.model_id == modelId);
-            if (index < 0) index = 0;
-            else index = (index + direction + Models.Length) % Models.Length;
-            modelId = Models[index].model_id;
+            var compatible = CompatibleModels();
+            if (compatible.Length == 0) return;
+
+            int index = Array.FindIndex(compatible,
+                model => model.model_id == modelId);
+
+            index = index < 0 ? 0 :
+                (index + direction + compatible.Length) % compatible.Length;
+
+            modelId = compatible[index].model_id;
         }
 
         public void Disconnect()
@@ -153,16 +197,17 @@ namespace FactorySchedulingAI.Live
                 return;
             }
 
-            if (scheduler == "PPO" && (jobs != 10 || machines != 3))
+            if (scheduler == "PPO")
             {
-                Message = "The trained PPO checkpoints require exactly 10 jobs and 3 machines.";
-                return;
-            }
+                var selected = Array.Find(CompatibleModels(),
+                    model => model.model_id == modelId.Trim());
 
-            if (scheduler == "PPO" && string.IsNullOrWhiteSpace(modelId))
-            {
-                Message = "Select or enter a PPO checkpoint ID.";
-                return;
+                if (selected == null)
+                {
+                    Message = "Select a compatible PPO checkpoint for " +
+                        jobs + "x" + machines + ".";
+                    return;
+                }
             }
 
             Send("configure", BridgeJson.Configure(scheduler,

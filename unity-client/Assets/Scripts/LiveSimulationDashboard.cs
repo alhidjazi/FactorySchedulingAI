@@ -166,14 +166,44 @@ namespace FactorySchedulingAI.Live
                     GUI.Label(new Rect(tag.x + 3, tag.y + 17, tag.width - 3, 16),
                         string.IsNullOrEmpty(job) ? "—" : job, centered);
             }
-            if (view.PalletCount <= 30)
-                for (int i = 1; i <= view.PalletCount; i++)
-                    if (view.TryPalletLabel(i, out Vector2 pos) && pos.y > 145f && pos.y < 510f)
-                    {
-                        Rect tag = new Rect(pos.x - 17, pos.y - 8, 34, 17);
-                        Fill(tag, new Color(0.07f, 0.13f, 0.18f, 0.88f));
-                        GUI.Label(tag, "J" + i, centered);
-                    }
+            // Scale-aware job labels for all factory sizes.
+            float labelWidth = view.PalletCount > 50 ? 24f :
+                view.PalletCount > 30 ? 28f : 34f;
+
+            float labelHeight = view.PalletCount > 50 ? 12f :
+                view.PalletCount > 30 ? 14f : 17f;
+
+            GUIStyle jobLabelStyle = new GUIStyle(centered)
+            {
+                fontSize = view.PalletCount > 50 ? 9 :
+                    view.PalletCount > 30 ? 11 : 13,
+
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = false
+            };
+
+            for (int i = 1; i <= view.PalletCount; i++)
+            {
+                if (!view.TryPalletLabel(i, out Vector2 pos))
+                    continue;
+
+                if (pos.y <= 145f || pos.y >= 510f)
+                    continue;
+
+                Rect tag = new Rect(
+                    pos.x - labelWidth / 2f,
+                    pos.y - labelHeight / 2f,
+                    labelWidth,
+                    labelHeight
+                );
+
+                Fill(
+                    tag,
+                    new Color(0.07f, 0.13f, 0.18f, 0.88f)
+                );
+
+                GUI.Label(tag, "J" + i, jobLabelStyle);
+            }
             Fill(new Rect(18, 524, 958, 32), Surface);
             Legend(29, 529, view.ModeColor("IDLE"), "Idle " +
                 (view.StationCount - view.BusyCount - view.SetupCount - view.DownCount));
@@ -343,43 +373,130 @@ namespace FactorySchedulingAI.Live
         private void DrawScenario()
         {
             GUILayout.Label("Scenario", section);
-            bool editable = controller.Connected && !controller.Pending && CanConfigure();
+
+            bool editable = controller.Connected &&
+                !controller.Pending && CanConfigure();
+
             GUI.enabled = editable;
-            controller.schedulerIndex = GUILayout.SelectionGrid(controller.schedulerIndex,
+
+            GUILayout.Label("Factory difficulty", muted);
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Easy 10x3", button))
+                controller.SelectScale(10, 3);
+            if (GUILayout.Button("Medium 25x3", button))
+                controller.SelectScale(25, 3);
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Hard 50x5", button))
+                controller.SelectScale(50, 5);
+            if (GUILayout.Button("Expert 100x5", button))
+                controller.SelectScale(100, 5);
+            GUILayout.EndHorizontal();
+
+            GUILayout.Label("Scheduling algorithm", muted);
+
+            controller.schedulerIndex = GUILayout.SelectionGrid(
+                controller.schedulerIndex,
                 controller.schedulers, 4, button);
-            bool isPpo = controller.schedulers[controller.schedulerIndex] == "PPO";
+
+            GUILayout.BeginHorizontal();
+
+            GUILayout.BeginVertical();
+            GUILayout.Label("Seed", muted);
+            controller.seedText = GUILayout.TextField(
+                controller.seedText, field);
+            GUILayout.EndVertical();
+
+            GUILayout.BeginVertical();
+            GUILayout.Label("Jobs", muted);
+            controller.jobsText = GUILayout.TextField(
+                controller.jobsText, field);
+            GUILayout.EndVertical();
+
+            GUILayout.BeginVertical();
+            GUILayout.Label("Machines", muted);
+            controller.machinesText = GUILayout.TextField(
+                controller.machinesText, field);
+            GUILayout.EndVertical();
+
+            GUILayout.EndHorizontal();
+
+            bool isPpo =
+                controller.schedulers[controller.schedulerIndex] == "PPO";
+
+            var compatible = controller.CompatibleModels();
+
             if (isPpo)
             {
                 GUILayout.Label("PPO checkpoint", muted);
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button("<", button, GUILayout.Width(30))) controller.CycleModel(-1);
-                controller.modelId = GUILayout.TextField(controller.modelId, field);
-                if (GUILayout.Button(">", button, GUILayout.Width(30))) controller.CycleModel(1);
-                GUILayout.EndHorizontal();
-                GUILayout.Label("Trained models: fixed 10 jobs × 3 machines", muted);
+
+                if (compatible.Length == 0)
+                {
+                    GUILayout.Label(
+                        "No PPO model available for this scale.", body);
+                }
+                else
+                {
+                    bool valid = System.Array.Exists(compatible,
+                        model => model.model_id == controller.modelId);
+
+                    if (!valid && editable)
+                        controller.CycleModel(1);
+
+                    GUILayout.BeginHorizontal();
+
+                    if (GUILayout.Button("<", button, GUILayout.Width(30)))
+                        controller.CycleModel(-1);
+
+                    GUILayout.Label(controller.modelId, body);
+
+                    if (GUILayout.Button(">", button, GUILayout.Width(30)))
+                        controller.CycleModel(1);
+
+                    GUILayout.EndHorizontal();
+
+                    GUILayout.Label(
+                        compatible.Length + " compatible checkpoint(s)",
+                        muted);
+                }
             }
+
+            GUILayout.Label("Robustness scenario", muted);
+
             GUILayout.BeginHorizontal();
-            GUILayout.BeginVertical();
-            GUILayout.Label("Seed", muted);
-            controller.seedText = GUILayout.TextField(controller.seedText, field);
-            GUILayout.EndVertical();
-            GUILayout.BeginVertical();
-            GUILayout.Label("Jobs", muted);
-            if (isPpo) controller.jobsText = "10";
-            GUI.enabled = editable && !isPpo;
-            controller.jobsText = GUILayout.TextField(controller.jobsText, field);
-            GUILayout.EndVertical();
-            GUILayout.BeginVertical();
-            GUILayout.Label("Machines", muted);
-            if (isPpo) controller.machinesText = "3";
-            controller.machinesText = GUILayout.TextField(controller.machinesText, field);
-            GUILayout.EndVertical();
+
+            if (GUILayout.Button("Control", button))
+            {
+                controller.breakdown = false;
+                controller.uncertainty = false;
+                controller.setup = false;
+            }
+
+            if (GUILayout.Button("Combined", button))
+            {
+                controller.breakdown = true;
+                controller.uncertainty = true;
+                controller.setup = true;
+            }
+
             GUILayout.EndHorizontal();
-            GUI.enabled = editable;
-            controller.breakdown = GUILayout.Toggle(controller.breakdown, "Machine M1 breakdown (25 → 30)");
-            controller.uncertainty = GUILayout.Toggle(controller.uncertainty, "Processing uncertainty ±20%");
-            controller.setup = GUILayout.Toggle(controller.setup, "Sequence-dependent setup");
-            if (GUILayout.Button("Configure scenario", button)) controller.Configure();
+
+            controller.breakdown = GUILayout.Toggle(
+                controller.breakdown, "Machine M1 breakdown (25 - 30)");
+
+            controller.uncertainty = GUILayout.Toggle(
+                controller.uncertainty, "Processing uncertainty +/-20%");
+
+            controller.setup = GUILayout.Toggle(
+                controller.setup, "Sequence-dependent setup");
+
+            GUI.enabled = editable && (!isPpo || compatible.Length > 0);
+
+            if (GUILayout.Button("Configure scenario", button))
+                controller.Configure();
+
             GUI.enabled = true;
             GUILayout.Space(8);
         }
@@ -428,14 +545,23 @@ namespace FactorySchedulingAI.Live
             {
                 GUILayout.Label("Action " + decision.action_index + "  |  Valid " +
                     decision.valid_action_count + "  |  Reward " + decision.reward.ToString("0.0000"), muted);
-                GUILayout.Label("Cumulative reward " + decision.cumulative_reward.ToString("0.0000") +
+                GUILayout.Label("Live cumulative reward " + decision.cumulative_reward.ToString("0.0000") +
                     "  |  Obs " + (decision.observation?.Length ?? 0), body);
                 var mask = decision.action_mask;
                 if (mask != null && mask.Length > 0)
                 {
                     GUILayout.Label("Action mask  ·  selected (amber), valid (green)", muted);
-                    int count = Mathf.Min(mask.Length, 60);
-                    for (int row = 0; row < count; row += 10)
+                    int first = Mathf.Clamp(
+                        (decision.action_index / 60) * 60,
+                        0, mask.Length - 1);
+
+                    int count = Mathf.Min(mask.Length, first + 60);
+
+                    GUILayout.Label(
+                        "Actions " + first + "-" + (count - 1) +
+                        " / " + mask.Length, muted);
+
+                    for (int row = first; row < count; row += 10)
                     {
                         GUILayout.BeginHorizontal();
                         for (int col = row; col < Mathf.Min(count, row + 10); col++)

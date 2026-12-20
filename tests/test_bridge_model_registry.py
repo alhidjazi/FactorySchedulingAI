@@ -1,9 +1,12 @@
 import json
 from unittest.mock import Mock
 
+import numpy as np
 import pytest
+from gymnasium import spaces
 
 from bridge.model_registry import ModelRegistry
+from bridge.scale_compatibility import ScaleCompatibility
 from experiments.scenarios import ScenarioConfig
 from rl_env.factory_env import FactorySchedulingEnv
 
@@ -468,3 +471,555 @@ def test_validation_and_cleanup_failure_preserves_error(
         "Secondary registry cleanup failure"
         in error_message
     )
+
+
+# ============================================================
+# R07.2.6.6 - Large-scale model registry compatibility
+# ============================================================
+
+
+REGISTRY_SCALES = [
+    (10, 3),
+    (25, 3),
+    (50, 5),
+    (100, 5),
+]
+
+REGISTRY_SCALE_IDS = [
+    "10x3",
+    "25x3",
+    "50x5",
+    "100x5",
+]
+
+
+def create_scaled_registry(
+    root,
+    jobs,
+    machines,
+):
+    """Create an isolated registry with scaled metadata."""
+
+    model_id = f"protocol_test_{jobs}x{machines}"
+
+    directory = create_test_model(
+        root,
+        model_id=model_id,
+        scenario={
+            "job_count": jobs,
+            "machine_count": machines,
+        },
+    )
+
+    registry = ModelRegistry(root)
+
+    return registry, model_id, directory
+
+
+def create_scaled_registry_config(
+    jobs,
+    machines,
+):
+    """Create a scenario configuration for registry tests."""
+
+    return ScenarioConfig(
+        job_count=jobs,
+        machine_count=machines,
+    )
+
+
+def create_compatible_mock_model(
+    jobs,
+    machines,
+):
+    """Create a mock model with valid Gymnasium spaces."""
+
+    contract = ScaleCompatibility(
+        jobs,
+        machines,
+    )
+
+    model = Mock()
+
+    model.observation_space = spaces.Box(
+        low=0.0,
+        high=1.0,
+        shape=contract.observation_shape,
+        dtype=np.float32,
+    )
+
+    model.action_space = spaces.Discrete(
+        contract.action_count
+    )
+
+    return model
+
+
+@pytest.mark.parametrize(
+    "model_scale",
+    REGISTRY_SCALES,
+    ids=REGISTRY_SCALE_IDS,
+)
+@pytest.mark.parametrize(
+    "environment_scale",
+    REGISTRY_SCALES,
+    ids=REGISTRY_SCALE_IDS,
+)
+def test_scaled_registry_metadata_compatibility_matrix(
+    tmp_path,
+    monkeypatch,
+    model_scale,
+    environment_scale,
+):
+    """Validate metadata before loading any model."""
+
+    model_jobs, model_machines = model_scale
+
+    env_jobs, env_machines = environment_scale
+
+    registry, model_id, directory = (
+        create_scaled_registry(
+            tmp_path,
+            model_jobs,
+            model_machines,
+        )
+    )
+
+    config = create_scaled_registry_config(
+        env_jobs,
+        env_machines,
+    )
+
+    info = registry.get_model_info(model_id)
+
+    assert info.model_id == model_id
+    assert info.job_count == model_jobs
+    assert info.machine_count == model_machines
+
+    assert info.model_seed == 42
+    assert info.requested_timesteps == 10000
+    assert info.trained_timesteps == 10240
+    assert info.best_timestep == 4096
+
+    assert (
+        info.model_path
+        == directory / "best_model.zip"
+    )
+
+    assert info.model_path.is_file()
+
+    loader = Mock(
+        side_effect=AssertionError(
+            "Metadata validation must not load a model."
+        )
+    )
+
+    environment_factory = Mock(
+        side_effect=AssertionError(
+            "Metadata rejection must not create an environment."
+        )
+    )
+
+    monkeypatch.setattr(
+        "bridge.model_registry.MaskablePPO.load",
+        loader,
+    )
+
+    monkeypatch.setattr(
+        "bridge.model_registry.FactorySchedulingEnv",
+        environment_factory,
+    )
+
+    if model_scale == environment_scale:
+        registry.validate_scenario(
+            model_id,
+            config,
+        )
+
+    else:
+        expected_error = (
+            f"requires {model_jobs}x{model_machines}"
+        )
+
+        with pytest.raises(
+            ValueError,
+            match=expected_error,
+        ):
+            registry.validate_scenario(
+                model_id,
+                config,
+            )
+
+        with pytest.raises(
+            ValueError,
+            match=expected_error,
+        ):
+            registry.load_model(
+                model_id,
+                config,
+            )
+
+    loader.assert_not_called()
+
+    environment_factory.assert_not_called()
+
+    assert registry.cached_model_count == 0
+
+
+
+@pytest.mark.parametrize(
+    "jobs,machines",
+    REGISTRY_SCALES,
+    ids=REGISTRY_SCALE_IDS,
+)
+def test_scaled_registry_compatible_loading_and_cache(
+    tmp_path,
+    monkeypatch,
+    jobs,
+    machines,
+):
+    """Load, cache and reuse compatible scaled models."""
+
+    registry, model_id, directory = (
+        create_scaled_registry(
+            tmp_path,
+            jobs,
+            machines,
+        )
+    )
+
+    config = create_scaled_registry_config(
+        jobs,
+        machines,
+    )
+
+    model = create_compatible_mock_model(
+        jobs,
+        machines,
+    )
+
+    contract = ScaleCompatibility(
+        jobs,
+        machines,
+    )
+
+    loader = Mock(return_value=model)
+
+    monkeypatch.setattr(
+        "bridge.model_registry.MaskablePPO.load",
+        loader,
+    )
+
+    created_environments = []
+
+    def tracked_environment_factory(*args, **kwargs):
+        environment = FactorySchedulingEnv(
+            *args,
+            **kwargs,
+        )
+
+        environment.close = Mock(
+            wraps=environment.close
+        )
+
+        created_environments.append(environment)
+
+        return environment
+
+    monkeypatch.setattr(
+        "bridge.model_registry.FactorySchedulingEnv",
+        tracked_environment_factory,
+    )
+
+    assert registry.cached_model_count == 0
+
+    first = registry.load_model(
+        model_id,
+        config,
+    )
+
+    assert first is model
+
+    assert registry.cached_model_count == 1
+
+    loader.assert_called_once_with(
+        str(directory / "best_model.zip"),
+        device=registry.device,
+    )
+
+    assert len(created_environments) == 1
+
+    created_environments[0].close.assert_called_once_with()
+
+    contract.validate_model_dimensions(
+        observation_shape=first.observation_space.shape,
+        action_count=first.action_space.n,
+    )
+
+    second = registry.load_model(
+        model_id,
+        config,
+    )
+
+    assert second is first
+
+    assert loader.call_count == 1
+
+    assert registry.cached_model_count == 1
+
+    assert len(created_environments) == 2
+
+    created_environments[1].close.assert_called_once_with()
+
+    # A cached model must not bypass metadata validation.
+    for other_jobs, other_machines in REGISTRY_SCALES:
+        if (other_jobs, other_machines) == (
+            jobs,
+            machines,
+        ):
+            continue
+
+        incompatible_config = (
+            create_scaled_registry_config(
+                other_jobs,
+                other_machines,
+            )
+        )
+
+        with pytest.raises(
+            ValueError,
+            match=f"requires {jobs}x{machines}",
+        ):
+            registry.load_model(
+                model_id,
+                incompatible_config,
+            )
+
+        assert loader.call_count == 1
+
+        assert len(created_environments) == 2
+
+        assert registry.cached_model_count == 1
+
+    registry.clear_cache()
+
+    assert registry.cached_model_count == 0
+
+    third = registry.load_model(
+        model_id,
+        config,
+    )
+
+    assert third is model
+
+    assert loader.call_count == 2
+
+    assert registry.cached_model_count == 1
+
+    assert len(created_environments) == 3
+
+    created_environments[2].close.assert_called_once_with()
+
+    registry.clear_cache()
+
+    assert registry.cached_model_count == 0
+
+
+@pytest.mark.parametrize(
+    "jobs,machines",
+    REGISTRY_SCALES,
+    ids=REGISTRY_SCALE_IDS,
+)
+@pytest.mark.parametrize(
+    "mismatch_type",
+    [
+        "observation",
+        "action",
+    ],
+)
+def test_scaled_registry_space_mismatch_and_recovery(
+    tmp_path,
+    monkeypatch,
+    jobs,
+    machines,
+    mismatch_type,
+):
+    """Reject invalid model spaces and recover safely."""
+
+    registry, model_id, directory = (
+        create_scaled_registry(
+            tmp_path,
+            jobs,
+            machines,
+        )
+    )
+
+    config = create_scaled_registry_config(
+        jobs,
+        machines,
+    )
+
+    contract = ScaleCompatibility(
+        jobs,
+        machines,
+    )
+
+    invalid_model = create_compatible_mock_model(
+        jobs,
+        machines,
+    )
+
+    valid_model = create_compatible_mock_model(
+        jobs,
+        machines,
+    )
+
+    if mismatch_type == "observation":
+        invalid_model.observation_space = spaces.Box(
+            low=0.0,
+            high=1.0,
+            shape=(
+                contract.observation_size + 1,
+            ),
+            dtype=np.float32,
+        )
+
+        expected_error = "Model observation space"
+
+        assert (
+            invalid_model.action_space
+            == valid_model.action_space
+        )
+
+        assert (
+            invalid_model.observation_space
+            != valid_model.observation_space
+        )
+
+    else:
+        invalid_model.action_space = spaces.Discrete(
+            contract.action_count + 1
+        )
+
+        expected_error = "Model action space"
+
+        assert (
+            invalid_model.observation_space
+            == valid_model.observation_space
+        )
+
+        assert (
+            invalid_model.action_space
+            != valid_model.action_space
+        )
+
+    loader = Mock(
+        side_effect=[
+            invalid_model,
+            valid_model,
+        ]
+    )
+
+    monkeypatch.setattr(
+        "bridge.model_registry.MaskablePPO.load",
+        loader,
+    )
+
+    created_environments = []
+
+    def tracked_environment_factory(*args, **kwargs):
+        environment = FactorySchedulingEnv(
+            *args,
+            **kwargs,
+        )
+
+        environment.close = Mock(
+            wraps=environment.close
+        )
+
+        created_environments.append(environment)
+
+        return environment
+
+    monkeypatch.setattr(
+        "bridge.model_registry.FactorySchedulingEnv",
+        tracked_environment_factory,
+    )
+
+    # Metadata is valid even though model spaces are invalid.
+    registry.validate_scenario(
+        model_id,
+        config,
+    )
+
+    assert registry.cached_model_count == 0
+
+    with pytest.raises(
+        ValueError,
+        match=expected_error,
+    ):
+        registry.load_model(
+            model_id,
+            config,
+        )
+
+    assert loader.call_count == 1
+
+    assert registry.cached_model_count == 0
+
+    assert len(created_environments) == 1
+
+    created_environments[0].close.assert_called_once_with()
+
+    # A valid model must load after the previous failure.
+    recovered = registry.load_model(
+        model_id,
+        config,
+    )
+
+    assert recovered is valid_model
+
+    assert recovered is not invalid_model
+
+    assert loader.call_count == 2
+
+    assert registry.cached_model_count == 1
+
+    assert len(created_environments) == 2
+
+    created_environments[1].close.assert_called_once_with()
+
+    contract.validate_model_dimensions(
+        observation_shape=(
+            recovered.observation_space.shape
+        ),
+        action_count=recovered.action_space.n,
+    )
+
+    for loader_call in loader.call_args_list:
+        assert loader_call.args == (
+            str(directory / "best_model.zip"),
+        )
+
+        assert loader_call.kwargs == {
+            "device": registry.device,
+        }
+
+    cached = registry.load_model(
+        model_id,
+        config,
+    )
+
+    assert cached is recovered
+
+    assert loader.call_count == 2
+
+    assert registry.cached_model_count == 1
+
+    assert len(created_environments) == 3
+
+    created_environments[2].close.assert_called_once_with()
+
+    registry.clear_cache()
+
+    assert registry.cached_model_count == 0
